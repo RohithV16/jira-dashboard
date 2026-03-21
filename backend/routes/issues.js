@@ -1,16 +1,40 @@
 const express = require('express');
 const multer = require('multer');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const jiraService = require('../service/jiraService');
 
 const upload = multer({ 
     storage: multer.memoryStorage(),
-    limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
+    limits: { fileSize: 10 * 1024 * 1024 }
 });
+
+const mutationLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many requests, please slow down.' },
+});
+
+const ISSUE_KEY_REGEX = /^[A-Z]+-\d+$/;
+const DANGEROUS_CHARS = /['";\\-]|--/g;
+
+const escapeJql = (str) => String(str).replace(/'/g, "\\'");
+
+const validateIssueKey = (key) => {
+    if (!ISSUE_KEY_REGEX.test(key)) {
+        return 'Invalid issue key format. Expected format: PROJECT-123';
+    }
+    return null;
+};
 
 // GET /api/issues
 router.get('/', async (req, res) => {
     try {
+        if (req.query.search) {
+            req.query.search = String(req.query.search).replace(DANGEROUS_CHARS, '');
+        }
         const data = await jiraService.searchIssues(req.query);
         
         if (!data || !data.issues || data.issues.length === 0) {
@@ -28,8 +52,22 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/issues
-router.post('/', async (req, res) => {
+router.post('/', mutationLimiter, async (req, res) => {
     try {
+        if (!req.body.summary || typeof req.body.summary !== 'string') {
+            return res.status(400).json({ error: 'Summary is required' });
+        }
+
+        const summary = req.body.summary.trim();
+        if (summary.length === 0) {
+            return res.status(400).json({ error: 'Summary cannot be empty' });
+        }
+
+        if (summary.length > 255) {
+            return res.status(400).json({ error: 'Summary must be under 255 characters' });
+        }
+
+        req.body.summary = summary;
         const newIssue = await jiraService.createIssue(req.body);
         res.status(201).json(newIssue);
     } catch (error) {
@@ -70,6 +108,9 @@ router.get('/image/proxy', async (req, res) => {
 
 // GET /api/issues/:issueKey
 router.get('/:issueKey', async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         const issue = await jiraService.getIssueDetail(req.params.issueKey);
         res.json(issue);
@@ -80,6 +121,9 @@ router.get('/:issueKey', async (req, res) => {
 
 // GET /api/issues/:issueKey/comments
 router.get('/:issueKey/comments', async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         const comments = await jiraService.getComments(req.params.issueKey);
         res.json(comments);
@@ -89,7 +133,10 @@ router.get('/:issueKey/comments', async (req, res) => {
 });
 
 // POST /api/issues/:issueKey/comments
-router.post('/:issueKey/comments', async (req, res) => {
+router.post('/:issueKey/comments', mutationLimiter, async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         const { body } = req.body;
         if (!body || !body.trim()) {
@@ -105,6 +152,9 @@ router.post('/:issueKey/comments', async (req, res) => {
 
 // GET /api/issues/:issueKey/transitions
 router.get('/:issueKey/transitions', async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         const transitions = await jiraService.getTransitions(req.params.issueKey);
         res.json(transitions);
@@ -114,7 +164,10 @@ router.get('/:issueKey/transitions', async (req, res) => {
 });
 
 // POST /api/issues/:issueKey/transitions
-router.post('/:issueKey/transitions', async (req, res) => {
+router.post('/:issueKey/transitions', mutationLimiter, async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         const { transitionId } = req.body;
         if (!transitionId) return res.status(400).json({ error: 'transitionId is required' });
@@ -127,6 +180,9 @@ router.post('/:issueKey/transitions', async (req, res) => {
 
 // GET /api/issues/:issueKey/assignable
 router.get('/:issueKey/assignable', async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         const { query } = req.query;
         const users = await jiraService.getAssignableUsers(req.params.issueKey, query);
@@ -137,7 +193,10 @@ router.get('/:issueKey/assignable', async (req, res) => {
 });
 
 // PUT /api/issues/:issueKey/assignee
-router.put('/:issueKey/assignee', async (req, res) => {
+router.put('/:issueKey/assignee', mutationLimiter, async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         const { accountId } = req.body;
         await jiraService.assignIssue(req.params.issueKey, accountId);
@@ -147,9 +206,11 @@ router.put('/:issueKey/assignee', async (req, res) => {
     }
 });
 
-
 // POST /api/issues/:issueKey/attachments
-router.post('/:issueKey/attachments', upload.single('file'), async (req, res) => {
+router.post('/:issueKey/attachments', mutationLimiter, upload.single('file'), async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'No file uploaded' });
@@ -168,7 +229,10 @@ router.post('/:issueKey/attachments', upload.single('file'), async (req, res) =>
 });
 
 // PUT /api/issues/:issueKey
-router.put('/:issueKey', async (req, res) => {
+router.put('/:issueKey', mutationLimiter, async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
     try {
         const { fields } = req.body;
         if (!fields) return res.status(400).json({ error: 'fields are required' });

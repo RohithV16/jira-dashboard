@@ -11,9 +11,19 @@ jira-dashboard/
 │   └── service/          # Jira API integration (axios + node-cache)
 └── frontend/             # React app (ES modules + Vite), port 5173
     ├── src/
-    │   ├── App.jsx      # Main component (~2000 lines - single-file architecture)
-    │   ├── index.css    # All styles (~1700 lines)
-    │   └── services/    # API client (axios)
+    │   ├── App.jsx           # Main component (~400 lines)
+    │   ├── index.css         # All styles (~1700 lines)
+    │   ├── services/         # API client (axios)
+    │   ├── components/       # React components
+    │   │   ├── IssueDrawer.jsx
+    │   │   ├── CreateIssueModal.jsx
+    │   │   ├── IssueTable.jsx
+    │   │   ├── StandaloneIssuePage.jsx
+    │   │   └── ToastContainer.jsx
+    │   └── hooks/            # Custom React hooks
+    │       ├── useIssueDrawer.js
+    │       ├── useToasts.js
+    │       └── useIssuesList.js
     └── vite.config.js
 ```
 
@@ -40,6 +50,12 @@ JIRA_BASE_URL=https://your-domain.atlassian.net
 JIRA_EMAIL=your-email@example.com
 JIRA_PAT=your-api-token
 PORT=5000
+BACKEND_BASE_URL=http://localhost:5000
+```
+
+Create `/frontend/.env` (optional):
+```
+VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
 ## Code Style

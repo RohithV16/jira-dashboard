@@ -5,8 +5,28 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
+const BACKEND_BASE_URL = process.env.BACKEND_BASE_URL || 'http://localhost:5000';
+
 // Cache TTL 60 seconds as requested in phase 7
 const cache = new NodeCache({ stdTTL: 60 });
+
+const cacheKeys = new Set();
+
+const trackedSet = (key, value, ttl) => {
+    cacheKeys.add(key);
+    return cache.set(key, value, ttl);
+};
+
+const invalidateIssueCache = (issueKey) => {
+    for (const key of [...cacheKeys]) {
+        if (key.includes(issueKey)) {
+            cache.del(key);
+            cacheKeys.delete(key);
+        }
+    }
+    cache.del(`assignable_${issueKey}_all`);
+    cache.del(`assignable_${issueKey}_`);
+};
 
 const SEVERITY_FIELD = 'customfield_10260';
 
@@ -99,7 +119,7 @@ const searchIssues = async (params) => {
         const data = response.data;
         
         // Cache the result
-        cache.set(cacheKey, data);
+        trackedSet(cacheKey, data);
 
         return data;
     } catch (error) {
@@ -138,7 +158,7 @@ const getIssueDetail = async (issueKey) => {
             if (!html) return '';
             return html.replace(/src="(https?:\/\/[^"]+)"/g, (match, url) => {
                 if (url.includes(baseURL) || url.includes('.atlassian.net')) {
-                    return `src="http://localhost:5000/api/issues/image/proxy?url=${encodeURIComponent(url)}"`;
+                    return `src="${BACKEND_BASE_URL}/api/issues/image/proxy?url=${encodeURIComponent(url)}"`;
                 }
                 return match;
             });
@@ -218,7 +238,7 @@ const getComments = async (issueKey) => {
             if (!html) return '';
             return html.replace(/src="(https?:\/\/[^"]+)"/g, (match, url) => {
                 if (url.includes(baseURL) || url.includes('.atlassian.net')) {
-                    return `src="http://localhost:5000/api/issues/image/proxy?url=${encodeURIComponent(url)}"`;
+                    return `src="${BACKEND_BASE_URL}/api/issues/image/proxy?url=${encodeURIComponent(url)}"`;
                 }
                 return match;
             });
@@ -269,6 +289,7 @@ const addComment = async (issueKey, text) => {
         if (comment.body) {
             comment.bodyText = adfToText(comment.body).trim();
         }
+        invalidateIssueCache(issueKey);
         return comment;
     } catch (error) {
         console.error(`Error adding comment to ${issueKey}:`, error.message);
@@ -293,6 +314,7 @@ const transitionIssue = async (issueKey, transitionId) => {
         await client.post(`/rest/api/3/issue/${issueKey}/transitions`, {
             transition: { id: transitionId }
         });
+        invalidateIssueCache(issueKey);
         return { success: true };
     } catch (error) {
         console.error(`Error transitioning issue ${issueKey}:`, error.message);
@@ -334,6 +356,7 @@ const assignIssue = async (issueKey, accountId) => {
         await client.put(`/rest/api/3/issue/${issueKey}/assignee`, {
             accountId: accountId || null
         });
+        invalidateIssueCache(issueKey);
         return { success: true };
     } catch (error) {
         console.error(`Error assigning issue ${issueKey}:`, error.message);
@@ -355,6 +378,7 @@ const attachFile = async (issueKey, fileBuffer, name, mimeType) => {
         const response = await client.post(`/rest/api/3/issue/${issueKey}/attachments`, form, {
             headers
         });
+        invalidateIssueCache(issueKey);
         return response.data;
     } catch (error) {
         console.error(`Error attaching file to issue ${issueKey}:`, error.message);
@@ -436,6 +460,15 @@ const createIssue = async ({ projectKey, summary, description, issueType, priori
         if (priority) payload.fields.priority = { id: priority };
 
         const response = await client.post('/rest/api/3/issue', payload);
+
+        // Invalidate project search cache
+        for (const key of [...cacheKeys]) {
+            if (key.includes(`project = "${projectKey}"`)) {
+                cache.del(key);
+                cacheKeys.delete(key);
+            }
+        }
+
         return response.data;
     } catch (error) {
         console.error('Error creating issue:', error.message);
@@ -447,6 +480,7 @@ const updateIssue = async (issueKey, fields) => {
     try {
         const client = getJiraClient();
         await client.put(`/rest/api/3/issue/${issueKey}`, { fields });
+        invalidateIssueCache(issueKey);
         return { success: true };
     } catch (error) {
         console.error(`Error updating issue ${issueKey}:`, error.message);
