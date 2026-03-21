@@ -48,6 +48,8 @@ router.get('/image/proxy', async (req, res) => {
         if (remoteResponse.headers['content-type']) {
             res.set('Content-Type', remoteResponse.headers['content-type']);
         }
+        // Browser-only cache for 24 hours
+        res.set('Cache-Control', 'public, max-age=86400');
         remoteResponse.data.pipe(res);
     } catch (error) {
         console.error('Error proxying image:', error.message);
@@ -115,7 +117,8 @@ router.post('/:issueKey/transitions', async (req, res) => {
 // GET /api/issues/:issueKey/assignable
 router.get('/:issueKey/assignable', async (req, res) => {
     try {
-        const users = await jiraService.getAssignableUsers(req.params.issueKey);
+        const { query } = req.query;
+        const users = await jiraService.getAssignableUsers(req.params.issueKey, query);
         res.json(users);
     } catch (error) {
         res.status(500).json({ error: 'Failed to fetch assignable users', details: error.message });

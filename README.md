@@ -17,9 +17,10 @@ A fast, lightweight, and modern Jira Dashboard built with React, Vite, and Node.
    - **Ticket Assignment**: Searchable user dropdown directly mapped to your active Jira user directory.
    - **File Attachments**: One-click upload functionality for files mapped directly onto tickets.
 5. **Create New Issues**: Global "+" action triggering dynamic Issue schemas directly synced from Jira projects.
-6. **Fast UI Rendering**: Built on Vite with React, presenting an easy-to-read tabular issue dashboard.
-7. **Backend Caching**: 60-second in-memory caching via `node-cache` to prevent API rate limits.
-8. **Single Command Start**: Run both the React frontend and Node backend simultaneously using `npm start`.
+6. **Fast, Modern UI**: Refactored with `lucide-react` icons, toast notifications, and animated skeleton loaders.
+7. **Keyboard Navigation**: Press `/` to focus search, `Enter` to open an issue, and `Esc` to close modals.
+8. **Backend Caching & Proxying**: 60-second in-memory caching via `node-cache` bypassing CORS/Auth blocks.
+9. **Single Command Start**: Run both the React frontend and Node backend simultaneously using `npm start`.
 
 ---
 

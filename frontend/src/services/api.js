@@ -4,7 +4,10 @@ const API_BASE_URL = 'http://localhost:5000/api';
 
 export const getIssues = async (params = {}) => {
   try {
-    const response = await axios.get(`${API_BASE_URL}/issues`, { params });
+    const cleanParams = Object.fromEntries(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    );
+    const response = await axios.get(`${API_BASE_URL}/issues`, { params: cleanParams });
     return response.data;
   } catch (error) {
     console.error('Error fetching issues:', error);
@@ -62,9 +65,11 @@ export const transitionIssue = async (issueKey, transitionId) => {
   }
 };
 
-export const fetchAssignableUsers = async (issueKey) => {
+export const fetchAssignableUsers = async (issueKey, query) => {
   try {
-    const response = await axios.get(`${API_BASE_URL}/issues/${issueKey}/assignable`);
+    const response = await axios.get(`${API_BASE_URL}/issues/${issueKey}/assignable`, { 
+      params: { query } 
+    });
     return response.data;
   } catch (error) {
     console.error('Error fetching assignable users:', error);

@@ -37,18 +37,39 @@ const getJiraClient = () => {
 
 const searchIssues = async (params) => {
     try {
-        const { project, status, assignee, search, startAt = 0, maxResults = 50 } = params;
+        const { project, status, search, startAt = 0, maxResults = 50 } = params;
         
         // Build JQL dynamically
         const jqlParts = [];
         if (project) jqlParts.push(`project = "${project}"`);
-        if (status) jqlParts.push(`status = "${status}"`);
-        if (assignee) {
-            jqlParts.push(`assignee = "${assignee}"`);
-        } else {
+        // Always show current user's issues by default when not searching
+        if (!search) {
             jqlParts.push(`assignee = currentUser()`);
         }
-        if (search) jqlParts.push(`text ~ "${search}"`);
+        if (status) {
+            // Handle special status formats
+            if (status.startsWith('exclude:')) {
+                // Format: exclude:Done or exclude:Done,In Progress
+                const statusesToExclude = status.substring(8).split(',').map(s => s.trim());
+                const excludeClauses = statusesToExclude.map(s => `status != "${s}"`).join(' AND ');
+                jqlParts.push(`(${excludeClauses})`);
+            } else {
+                jqlParts.push(`status = "${status}"`);
+            }
+        }
+        if (search) {
+            const isNumber = /^\d+$/.test(search);
+            const isKey = /^[A-Za-z]+-\d+$/.test(search);
+            
+            if (isNumber && project) {
+                // Search for project key, global key (if it was just a number), or summary/text
+                jqlParts.push(`(issueKey = "${project}-${search}" OR text ~ "${search}")`);
+            } else if (isKey) {
+                jqlParts.push(`(issueKey = "${search}" OR text ~ "${search}")`);
+            } else {
+                jqlParts.push(`text ~ "${search}"`);
+            }
+        }
         
         let jql = jqlParts.join(' AND ');
         jql += ' order by created DESC';
@@ -277,12 +298,28 @@ const transitionIssue = async (issueKey, transitionId) => {
     }
 };
 
-const getAssignableUsers = async (issueKey) => {
+const getAssignableUsers = async (issueKey, query) => {
+    const cacheKey = `assignable_${issueKey}_${query || 'all'}`;
+    const cachedUsers = cache.get(cacheKey);
+    
+    if (cachedUsers) {
+        console.log(`Returning cached assignable users for ${issueKey}${query ? ` (query: ${query})` : ''}`);
+        return cachedUsers;
+    }
+
     try {
         const client = getJiraClient();
-        // Jira Cloud assignable users search
-        const response = await client.get(`/rest/api/3/user/assignable/search`, { params: { issueKey } });
-        return response.data || [];
+        console.log(`Querying Jira API for assignable users: ${issueKey}${query ? ` (query: ${query})` : ''}`);
+        
+        const params = { issueKey };
+        if (query) params.query = query;
+        
+        const response = await client.get(`/rest/api/3/user/assignable/search`, { params });
+        const users = response.data || [];
+        
+        // Cache for 24 hours as requested
+        cache.set(cacheKey, users, 86400);
+        return users;
     } catch (error) {
         console.error(`Error fetching assignable users for ${issueKey}:`, error.message);
         throw error;
