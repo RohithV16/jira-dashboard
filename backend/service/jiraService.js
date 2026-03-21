@@ -8,6 +8,8 @@ dotenv.config();
 // Cache TTL 60 seconds as requested in phase 7
 const cache = new NodeCache({ stdTTL: 60 });
 
+const SEVERITY_FIELD = 'customfield_10260';
+
 const getJiraClient = () => {
     const baseURL = process.env.JIRA_BASE_URL;
     const pat = process.env.JIRA_PAT;
@@ -90,7 +92,7 @@ const searchIssues = async (params) => {
                 jql,
                 startAt: parseInt(startAt, 10),
                 maxResults: parseInt(maxResults, 10),
-                fields: 'summary,status,assignee,priority,created'
+                fields: `summary,status,assignee,priority,created,${SEVERITY_FIELD}`
             }
         });
 
@@ -125,7 +127,7 @@ const getIssueDetail = async (issueKey) => {
         const client = getJiraClient();
         const response = await client.get(`/rest/api/3/issue/${issueKey}`, {
             params: {
-                fields: 'summary,description,status,priority,issuetype,assignee,reporter,created,updated,project,subtasks,issuelinks,attachment,labels,fixVersions',
+                fields: `summary,description,status,priority,issuetype,assignee,reporter,created,updated,project,subtasks,issuelinks,attachment,labels,fixVersions,${SEVERITY_FIELD}`,
                 expand: 'renderedFields'
             }
         });

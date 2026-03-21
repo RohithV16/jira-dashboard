@@ -56,6 +56,31 @@ const getInitials = (name) => {
   return name.substring(0, 2).toUpperCase();
 };
 
+const SEVERITY_FIELD = 'customfield_10260';
+
+const getSeverityIcon = (severity) => {
+  if (!severity) return null;
+  const name = severity.toLowerCase();
+  if (name.includes('blocker') || name.includes('critical') || name.includes('sev-1')) {
+    return <AlertCircle size={14} />;
+  }
+  if (name.includes('major') || name.includes('sev-2')) {
+    return <ChevronUp size={14} />;
+  }
+  if (name.includes('minor') || name.includes('sev-3')) {
+    return <Minus size={14} />;
+  }
+  if (name.includes('trivial') || name.includes('sev-4') || name.includes('sev-5')) {
+    return <ChevronDown size={14} />;
+  }
+  return <Info size={14} />;
+};
+
+const formatSeverity = (severity) => {
+  if (!severity) return '';
+  return severity;
+};
+
 function StandaloneIssuePage() {
   const [issueKey, setIssueKey] = useState(null);
   const [issueDetail, setIssueDetail] = useState(null);
@@ -643,6 +668,20 @@ function StandaloneIssuePage() {
             </div>
 
             <div className="sidebar-section">
+              <div className="sidebar-label">Severity</div>
+              <div className="sidebar-value">
+                {issueDetail.fields[SEVERITY_FIELD] ? (
+                  <span className={`severity-badge ${(issueDetail.fields[SEVERITY_FIELD].value || issueDetail.fields[SEVERITY_FIELD].name || '').toLowerCase().replace(/\s+/g, '-')}`}>
+                    {getSeverityIcon(issueDetail.fields[SEVERITY_FIELD].value || issueDetail.fields[SEVERITY_FIELD].name)}
+                    {formatSeverity(issueDetail.fields[SEVERITY_FIELD].value || issueDetail.fields[SEVERITY_FIELD].name)}
+                  </span>
+                ) : (
+                  <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>—</span>
+                )}
+              </div>
+            </div>
+
+            <div className="sidebar-section">
               <div className="sidebar-label">Reporter</div>
               <div className="sidebar-value">
                 <span className="avatar small">
@@ -1209,6 +1248,7 @@ function App() {
             <th>Status</th>
             <th>Assignee</th>
             <th>Priority</th>
+            <th>Severity</th>
           </tr>
         </thead>
         <tbody>
@@ -1218,6 +1258,7 @@ function App() {
               <td><div className="skeleton skeleton-cell"></div></td>
               <td><div className="skeleton skeleton-cell" style={{ maxWidth: '100px' }}></div></td>
               <td><div className="skeleton skeleton-avatar"></div></td>
+              <td><div className="skeleton skeleton-cell" style={{ maxWidth: '80px' }}></div></td>
               <td><div className="skeleton skeleton-cell" style={{ maxWidth: '80px' }}></div></td>
             </tr>
           ))}
@@ -1348,9 +1389,9 @@ function App() {
               <tr>
                 <th>Key</th>
                 <th>Summary</th>
-                <th>Status</th>
-                <th>Assignee</th>
-                <th>Priority</th>
+                 <th>Status</th>
+                 <th>Assignee</th>
+                 <th>Severity</th>
               </tr>
             </thead>
             <tbody>
@@ -1407,10 +1448,14 @@ function App() {
                     </div>
                   </td>
                   <td>
-                    <span className={`priority-badge ${issue.fields.priority?.name?.toLowerCase().replace(/\s+/g, '-') || ''}`}>
-                      {getPriorityIcon(issue.fields.priority?.name)}
-                      {issue.fields.priority?.name || 'None'}
-                    </span>
+                    {issue.fields[SEVERITY_FIELD] ? (
+                      <span className={`severity-badge ${(issue.fields[SEVERITY_FIELD].value || issue.fields[SEVERITY_FIELD].name || '').toLowerCase().replace(/\s+/g, '-')}`}>
+                        {getSeverityIcon(issue.fields[SEVERITY_FIELD].value || issue.fields[SEVERITY_FIELD].name)}
+                        {formatSeverity(issue.fields[SEVERITY_FIELD].value || issue.fields[SEVERITY_FIELD].name)}
+                      </span>
+                    ) : (
+                      <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>—</span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -1590,7 +1635,7 @@ function App() {
                           </div>
                         )}
                       </div>
-                                        </div>
+                   </div>
 
                     <div className="main-content-section">
                       <h3>Comments ({comments.length})</h3>
@@ -1760,6 +1805,20 @@ function App() {
                           {getPriorityIcon(issueDetail.fields.priority?.name)}
                           {issueDetail.fields.priority?.name || 'None'}
                         </span>
+                      </div>
+                    </div>
+
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Severity</div>
+                      <div className="sidebar-value">
+                        {issueDetail.fields[SEVERITY_FIELD] ? (
+                          <span className={`severity-badge ${(issueDetail.fields[SEVERITY_FIELD].value || issueDetail.fields[SEVERITY_FIELD].name || '').toLowerCase().replace(/\s+/g, '-')}`}>
+                            {getSeverityIcon(issueDetail.fields[SEVERITY_FIELD].value || issueDetail.fields[SEVERITY_FIELD].name)}
+                            {formatSeverity(issueDetail.fields[SEVERITY_FIELD].value || issueDetail.fields[SEVERITY_FIELD].name)}
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>—</span>
+                        )}
                       </div>
                     </div>
 
