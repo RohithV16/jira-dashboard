@@ -1,0 +1,11 @@
+{
+  "name": "jira-dashboard",
+  "version": "1.0.0",
+  "description": "Jira Dashboard Root",
+  "scripts": {
+    "start": "concurrently \"npm run start --prefix backend\" \"npm run dev --prefix frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
