@@ -37,6 +37,17 @@ router.post('/', async (req, res) => {
     }
 });
 
+// GET /api/issues/labels
+router.get('/labels/search', async (req, res) => {
+    try {
+        const { query } = req.query;
+        const labels = await jiraService.searchLabels(query);
+        res.json(labels);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to search labels', details: error.message });
+    }
+});
+
 // GET /api/issues/image/proxy
 router.get('/image/proxy', async (req, res) => {
     try {
@@ -136,6 +147,7 @@ router.put('/:issueKey/assignee', async (req, res) => {
     }
 });
 
+
 // POST /api/issues/:issueKey/attachments
 router.post('/:issueKey/attachments', upload.single('file'), async (req, res) => {
     try {
@@ -152,6 +164,18 @@ router.post('/:issueKey/attachments', upload.single('file'), async (req, res) =>
         res.status(201).json(attachments);
     } catch (error) {
         res.status(500).json({ error: 'Failed to upload attachment', details: error.message });
+    }
+});
+
+// PUT /api/issues/:issueKey
+router.put('/:issueKey', async (req, res) => {
+    try {
+        const { fields } = req.body;
+        if (!fields) return res.status(400).json({ error: 'fields are required' });
+        await jiraService.updateIssue(req.params.issueKey, fields);
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to update issue', details: error.message });
     }
 });
 

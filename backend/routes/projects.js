@@ -22,4 +22,14 @@ router.get('/:projectKey/issuetypes', async (req, res) => {
     }
 });
 
+// GET /api/projects/:projectKey/versions
+router.get('/:projectKey/versions', async (req, res) => {
+    try {
+        const versions = await jiraService.getProjectVersions(req.params.projectKey);
+        res.json(versions);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch versions', details: error.message });
+    }
+});
+
 module.exports = router;

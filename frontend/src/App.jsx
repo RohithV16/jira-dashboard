@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { getIssues, fetchIssueDetail, fetchComments, postComment, fetchTransitions, transitionIssue, fetchAssignableUsers, assignIssue, uploadAttachment, fetchIssueTypes, createIssue } from './services/api';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { getIssues, fetchIssueDetail, fetchComments, postComment, fetchTransitions, transitionIssue, fetchAssignableUsers, assignIssue, uploadAttachment, fetchIssueTypes, createIssue, fetchProjectVersions, updateIssue, searchLabels } from './services/api';
 import { 
   Search, X, Plus, Loader2, AlertCircle, CheckCircle, Info, 
   ChevronUp, ChevronDown, Minus, Bug, FileText, ClipboardList, Layers,
-  Inbox, Paperclip, Link2
+  Inbox, Paperclip, Link2, Tag, Package, Calendar, PlusCircle,
+  Maximize2, Minimize2, ExternalLink, ArrowLeft
 } from 'lucide-react';
 import './index.css';
 
@@ -55,6 +56,714 @@ const getInitials = (name) => {
   return name.substring(0, 2).toUpperCase();
 };
 
+function StandaloneIssuePage() {
+  const [issueKey, setIssueKey] = useState(null);
+  const [issueDetail, setIssueDetail] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [transitions, setTransitions] = useState([]);
+  const [assignableUsers, setAssignableUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
+  const [newCommentText, setNewCommentText] = useState('');
+  const [isPostingComment, setIsPostingComment] = useState(false);
+  const [targetTransitionId, setTargetTransitionId] = useState('');
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [assigneeSearch, setAssigneeSearch] = useState('');
+  const [targetAccountId, setTargetAccountId] = useState('');
+  const [isAssigning, setIsAssigning] = useState(false);
+  const [projectVersions, setProjectVersions] = useState([]);
+  const [isUpdatingVersions, setIsUpdatingVersions] = useState(false);
+  const [newLabelText, setNewLabelText] = useState('');
+  const [labelSuggestions, setLabelSuggestions] = useState([]);
+  const [showLabelSuggestions, setShowLabelSuggestions] = useState(false);
+  const [isUpdatingLabels, setIsUpdatingLabels] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState('');
+
+  const addToast = useCallback((message, type = 'info') => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 4000);
+  }, []);
+
+  useEffect(() => {
+    const loadFromHash = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith('#/view/')) {
+        const key = hash.replace('#/view/', '');
+        if (key && key !== issueKey) {
+          setIssueKey(key);
+          loadIssueData(key);
+        }
+      }
+    };
+    
+    loadFromHash();
+    window.addEventListener('hashchange', loadFromHash);
+    window.addEventListener('popstate', loadFromHash);
+    
+    return () => {
+      window.removeEventListener('hashchange', loadFromHash);
+      window.removeEventListener('popstate', loadFromHash);
+    };
+  }, [issueKey]);
+
+  useEffect(() => {
+    if (!newLabelText || newLabelText.length < 1) {
+      setLabelSuggestions([]);
+      setShowLabelSuggestions(false);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const labels = await searchLabels(newLabelText);
+        const currentLabels = issueDetail?.fields?.labels || [];
+        const filtered = labels.filter(l => !currentLabels.includes(l));
+        setLabelSuggestions(filtered);
+        setShowLabelSuggestions(filtered.length > 0);
+      } catch (err) {
+        console.error('Label search error:', err);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [newLabelText, issueDetail]);
+
+  useEffect(() => {
+    if (!issueKey || !assigneeSearch || assigneeSearch.length < 1) return;
+    const timer = setTimeout(async () => {
+      try {
+        const users = await fetchAssignableUsers(issueKey, assigneeSearch);
+        setAssignableUsers(users);
+      } catch (err) {
+        console.error('Assignee search error:', err);
+      }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [assigneeSearch, issueKey]);
+
+  const loadIssueData = async (key) => {
+    setLoading(true);
+    setError(null);
+    setIssueDetail(null);
+    setComments([]);
+    setTransitions([]);
+    setAssignableUsers([]);
+    setNewCommentText('');
+    setTargetTransitionId('');
+    setTargetAccountId('');
+    setAssigneeSearch('');
+    setUploadMessage('');
+    setNewLabelText('');
+    
+    try {
+      const [detailData, commentsData, transitionsData, usersData] = await Promise.all([
+        fetchIssueDetail(key),
+        fetchComments(key),
+        fetchTransitions(key).catch(() => []),
+        fetchAssignableUsers(key).catch(() => [])
+      ]);
+      setIssueDetail(detailData);
+      setComments(commentsData);
+      setTransitions(transitionsData);
+      setAssignableUsers(usersData);
+      
+      if (detailData.fields.project?.key) {
+        const versions = await fetchProjectVersions(detailData.fields.project.key).catch(() => []);
+        setProjectVersions(versions);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to load issue');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateStatus = async () => {
+    if (!targetTransitionId || !issueKey) return;
+    setIsTransitioning(true);
+    try {
+      await transitionIssue(issueKey, targetTransitionId);
+      const updatedDetail = await fetchIssueDetail(issueKey);
+      setIssueDetail(updatedDetail);
+      const newTransitions = await fetchTransitions(issueKey);
+      setTransitions(newTransitions);
+      setTargetTransitionId('');
+      addToast('Status updated successfully', 'success');
+    } catch (err) {
+      addToast(`Error updating status: ${err.message}`, 'error');
+    } finally {
+      setIsTransitioning(false);
+    }
+  };
+
+  const handleAssignUser = async () => {
+    if (!targetAccountId || !issueKey) return;
+    setIsAssigning(true);
+    try {
+      await assignIssue(issueKey, targetAccountId);
+      const updatedDetail = await fetchIssueDetail(issueKey);
+      setIssueDetail(updatedDetail);
+      setTargetAccountId('');
+      addToast('Issue assigned successfully', 'success');
+    } catch (err) {
+      addToast(`Error assigning user: ${err.message}`, 'error');
+    } finally {
+      setIsAssigning(false);
+    }
+  };
+
+  const handlePostComment = async () => {
+    if (!newCommentText.trim() || !issueKey) return;
+    setIsPostingComment(true);
+    try {
+      const postedComment = await postComment(issueKey, newCommentText);
+      setComments(prev => [...prev, postedComment]);
+      setNewCommentText('');
+      addToast('Comment posted successfully', 'success');
+    } catch (err) {
+      addToast(`Error posting comment: ${err.message}`, 'error');
+    } finally {
+      setIsPostingComment(false);
+    }
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !issueKey) return;
+    
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadMessage('Error: File size exceeds 10MB limit');
+      return;
+    }
+    
+    setIsUploading(true);
+    setUploadMessage('');
+    
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      await uploadAttachment(issueKey, formData);
+      setUploadMessage('File uploaded successfully');
+      const updatedDetail = await fetchIssueDetail(issueKey);
+      setIssueDetail(updatedDetail);
+    } catch (err) {
+      setUploadMessage(`Error uploading file: ${err.message}`);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleUpdateVersion = async (versionId) => {
+    if (!issueKey) return;
+    setIsUpdatingVersions(true);
+    try {
+      await updateIssue(issueKey, { fixVersions: versionId ? [{ id: versionId }] : [] });
+      const updatedDetail = await fetchIssueDetail(issueKey);
+      setIssueDetail(updatedDetail);
+      addToast('Fix version updated', 'success');
+    } catch (err) {
+      addToast(`Error updating version: ${err.message}`, 'error');
+    } finally {
+      setIsUpdatingVersions(false);
+    }
+  };
+
+  const handleAddLabel = async (labelToAdd) => {
+    if (!issueKey) return;
+    const label = labelToAdd || newLabelText.trim();
+    if (!label) return;
+    
+    setIsUpdatingLabels(true);
+    try {
+      const currentLabels = issueDetail?.fields?.labels || [];
+      await updateIssue(issueKey, { labels: [...currentLabels, label] });
+      const updatedDetail = await fetchIssueDetail(issueKey);
+      setIssueDetail(updatedDetail);
+      setNewLabelText('');
+      setShowLabelSuggestions(false);
+      addToast('Label added', 'success');
+    } catch (err) {
+      addToast(`Error adding label: ${err.message}`, 'error');
+    } finally {
+      setIsUpdatingLabels(false);
+    }
+  };
+
+  const handleRemoveLabel = async (labelToRemove) => {
+    if (!issueKey) return;
+    setIsUpdatingLabels(true);
+    try {
+      const currentLabels = issueDetail?.fields?.labels || [];
+      await updateIssue(issueKey, { labels: currentLabels.filter(l => l !== labelToRemove) });
+      const updatedDetail = await fetchIssueDetail(issueKey);
+      setIssueDetail(updatedDetail);
+      addToast('Label removed', 'success');
+    } catch (err) {
+      addToast(`Error removing label: ${err.message}`, 'error');
+    } finally {
+      setIsUpdatingLabels(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="standalone-page">
+        <div className="standalone-issue-container">
+          <header className="standalone-header">
+            <a href="/" className="standalone-back-btn">
+              <ArrowLeft size={18} />
+              Back to Dashboard
+            </a>
+          </header>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />
+            <span style={{ marginLeft: '12px', fontSize: '16px', color: 'var(--text-muted)' }}>Loading issue...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !issueDetail) {
+    return (
+      <div className="standalone-page">
+        <div className="standalone-issue-container">
+          <header className="standalone-header">
+            <a href="/" className="standalone-back-btn">
+              <ArrowLeft size={18} />
+              Back to Dashboard
+            </a>
+          </header>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px' }}>
+            <AlertCircle size={48} style={{ color: '#de350b' }} />
+            <h2 style={{ margin: 0, color: 'var(--text-main)' }}>{error || 'Issue not found'}</h2>
+            <a href="/" className="btn-primary" style={{ textDecoration: 'none', padding: '12px 24px' }}>
+              Back to Dashboard
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="standalone-page">
+      <div className="standalone-issue-container">
+        <header className="standalone-header">
+          <a href="/" className="standalone-back-btn">
+            <ArrowLeft size={18} />
+            Back to Dashboard
+          </a>
+          <div className="drawer-header-actions">
+            <button className="action-btn" aria-label="Watch issue">
+              <Info size={18} />
+            </button>
+            <button 
+              className="action-btn" 
+              onClick={() => {
+                navigator.clipboard.writeText(window.location.href);
+                addToast('Link copied to clipboard', 'success');
+              }}
+              aria-label="Copy link"
+            >
+              <Link2 size={18} />
+            </button>
+          </div>
+        </header>
+
+        <div className="drawer-body">
+          <div className="drawer-main">
+            <div className="main-content-section">
+              <h3>Description</h3>
+              <div className="description-content">
+                {issueDetail.fields.descriptionHtml ? (
+                  <div dangerouslySetInnerHTML={{ __html: issueDetail.fields.descriptionHtml }} />
+                ) : (
+                  issueDetail.fields.descriptionText || <i style={{ color: 'var(--text-muted)' }}>No description provided.</i>
+                )}
+              </div>
+            </div>
+
+            {issueDetail.fields.subtasksMapped?.length > 0 && (
+              <div className="main-content-section">
+                <h3>Subtasks ({issueDetail.fields.subtasksMapped.length})</h3>
+                <div className="subtask-list">
+                  {issueDetail.fields.subtasksMapped.map(st => (
+                    <div key={st.key} className="subtask-item">
+                      <span className="issue-key">
+                        {getIssueTypeIcon('subtask')}
+                        {st.key}
+                      </span>
+                      <span className={`status-badge ${getStatusClass(st.status)}`}>
+                        {st.status}
+                      </span>
+                      <span className="summary">{st.summary}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {issueDetail.fields.issuelinksMapped?.length > 0 && (
+              <div className="main-content-section">
+                <h3>Linked Issues ({issueDetail.fields.issuelinksMapped.length})</h3>
+                <div className="linked-list">
+                  {issueDetail.fields.issuelinksMapped.map(link => (
+                    <div key={link.key} className="linked-item">
+                      <Link2 size={14} className="link-type-icon" style={{ color: 'var(--text-muted)' }} />
+                      <span className="link-type">{link.label}</span>
+                      <span className="issue-key">{link.key}</span>
+                      <span className={`status-badge ${getStatusClass(link.status)}`}>
+                        {link.status}
+                      </span>
+                      <span className="summary">{link.summary}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="main-content-section">
+              <h3>Attachments ({issueDetail.fields.attachment?.length || 0})</h3>
+              <div className="attachments-list">
+                {issueDetail.fields.attachment && issueDetail.fields.attachment.length > 0 ? (
+                  issueDetail.fields.attachment.map(att => (
+                    <div key={att.id} className="attachment-item">
+                      <Paperclip size={14} style={{ color: 'var(--text-muted)' }} />
+                      <a 
+                        href={`http://localhost:5000/api/issues/image/proxy?url=${encodeURIComponent(att.content)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {att.filename}
+                      </a>
+                      <span className="size">({Math.round(att.size / 1024)} KB)</span>
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
+                    No attachments yet.
+                  </div>
+                )}
+              </div>
+              <div className="upload-zone">
+                <input 
+                  type="file" 
+                  onChange={handleFileUpload} 
+                  disabled={isUploading}
+                  aria-label="Upload attachment"
+                />
+                {isUploading && (
+                  <div className="upload-message">
+                    <Loader2 size={14} style={{ animation: 'spin 1s linear infinite', marginRight: '4px' }} />
+                    Uploading...
+                  </div>
+                )}
+                {uploadMessage && (
+                  <div className={`upload-message ${uploadMessage.startsWith('Error') ? 'error' : 'success'}`}>
+                    {uploadMessage}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="main-content-section">
+              <h3>Comments ({comments.length})</h3>
+              <div className="comment-composer">
+                <textarea 
+                  className="comment-box" 
+                  placeholder="Add a comment..." 
+                  value={newCommentText}
+                  onChange={(e) => setNewCommentText(e.target.value)}
+                  disabled={isPostingComment}
+                  aria-label="Add comment"
+                />
+                <button 
+                  className="btn-primary" 
+                  onClick={handlePostComment}
+                  disabled={!newCommentText.trim() || isPostingComment}
+                  aria-label="Post comment"
+                >
+                  {isPostingComment ? (
+                    <>
+                      <Loader2 size={16} className="spinner" />
+                      Posting...
+                    </>
+                  ) : 'Post Comment'}
+                </button>
+              </div>
+              {comments.length === 0 ? (
+                <div style={{ color: 'var(--text-muted)', fontSize: '13px', padding: '16px', textAlign: 'center', background: 'var(--sidebar-bg)', borderRadius: 'var(--radius-md)', marginTop: '16px' }}>
+                  No comments yet. Be the first to comment!
+                </div>
+              ) : (
+                <div className="comments-list">
+                  {[...comments].reverse().map(comment => (
+                    <div key={comment.id} className="comment-item">
+                      <div className="comment-header">
+                        <span className="avatar">
+                          {getInitials(comment.author?.displayName || 'Unknown')}
+                        </span>
+                        <span className="comment-author">{comment.author?.displayName || 'Unknown'}</span>
+                        <span className="comment-date">{new Date(comment.created).toLocaleString()}</span>
+                      </div>
+                      <div className="comment-body">
+                        {comment.renderedHtml ? (
+                          <div dangerouslySetInnerHTML={{ __html: comment.renderedHtml }} />
+                        ) : (
+                          comment.bodyText || <i>Empty comment</i>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="drawer-sidebar">
+            <div className="sidebar-section">
+              <div className="sidebar-label">Status</div>
+              <div className="status-sidebar">
+                <span className={`status-badge ${getStatusClass(issueDetail.fields.status?.name)}`}>
+                  {issueDetail.fields.status?.name || 'Unknown'}
+                </span>
+                <div className="transition-control">
+                  <select 
+                    className="select-input" 
+                    value={targetTransitionId}
+                    onChange={(e) => setTargetTransitionId(e.target.value)}
+                    aria-label="Select transition"
+                  >
+                    <option value="">Transition...</option>
+                    {[...transitions]
+                      .sort((a, b) => {
+                        const aName = (a.to?.name || a.name).toLowerCase();
+                        const bName = (b.to?.name || b.name).toLowerCase();
+                        if (aName === 'backlog') return 1;
+                        if (bName === 'backlog') return -1;
+                        return 0;
+                      })
+                      .map(t => (
+                        <option key={t.id} value={t.id}>{t.to?.name || t.name}</option>
+                      ))}
+                  </select>
+                  <button 
+                    className="btn-primary btn-sm"
+                    disabled={!targetTransitionId || isTransitioning}
+                    onClick={handleUpdateStatus}
+                    aria-label="Update status"
+                  >
+                    {isTransitioning ? '...' : 'Go'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="sidebar-section">
+              <div className="sidebar-label">Assignee</div>
+              <div className="assignee-sidebar">
+                {issueDetail.fields.assignee ? (
+                  <div className="user-info">
+                    <span className="avatar small">
+                      {getInitials(issueDetail.fields.assignee.displayName)}
+                    </span>
+                    <span style={{ fontSize: '13px' }}>{issueDetail.fields.assignee.displayName}</span>
+                  </div>
+                ) : (
+                  <span className="unassigned-text">Unassigned</span>
+                )}
+                <input 
+                  type="text" 
+                  className="text-input" 
+                  placeholder="Change assignee..." 
+                  value={assigneeSearch}
+                  onChange={(e) => setAssigneeSearch(e.target.value)}
+                  aria-label="Search for assignee"
+                />
+                {assigneeSearch.trim() && (
+                  <div className="assignee-suggestions-dropdown">
+                    {assignableUsers
+                      .filter(u => u.displayName.toLowerCase().includes(assigneeSearch.toLowerCase()))
+                      .slice(0, 10)
+                      .map(u => (
+                        <div 
+                          key={u.accountId} 
+                          className="assignee-suggestion-item"
+                          onClick={() => {
+                            setTargetAccountId(u.accountId);
+                            setAssigneeSearch(u.displayName);
+                          }}
+                        >
+                          <span className="avatar small">
+                            {getInitials(u.displayName)}
+                          </span>
+                          <span className="user-name">{u.displayName}</span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+                {targetAccountId && (
+                  <div className="assignee-actions">
+                    <button 
+                      className="btn-primary btn-sm"
+                      disabled={isAssigning}
+                      onClick={handleAssignUser}
+                      aria-label="Assign"
+                    >
+                      {isAssigning ? '...' : 'Assign'}
+                    </button>
+                    <button 
+                      className="btn-icon" 
+                      onClick={() => {
+                        setTargetAccountId('');
+                        setAssigneeSearch('');
+                      }}
+                      aria-label="Clear"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="sidebar-section">
+              <div className="sidebar-label">Priority</div>
+              <div className="sidebar-value">
+                <span className={`priority-badge ${issueDetail.fields.priority?.name?.toLowerCase().replace(/\s+/g, '-') || ''}`}>
+                  {getPriorityIcon(issueDetail.fields.priority?.name)}
+                  {issueDetail.fields.priority?.name || 'None'}
+                </span>
+              </div>
+            </div>
+
+            <div className="sidebar-section">
+              <div className="sidebar-label">Reporter</div>
+              <div className="sidebar-value">
+                <span className="avatar small">
+                  {getInitials(issueDetail.fields.reporter?.displayName || 'Unknown')}
+                </span>
+                <span>{issueDetail.fields.reporter?.displayName || 'Unknown'}</span>
+              </div>
+            </div>
+
+            <div className="sidebar-section">
+              <div className="sidebar-label">Created</div>
+              <div className="sidebar-date">
+                <Calendar size={14} />
+                <span>{new Date(issueDetail.fields.created).toLocaleDateString()}</span>
+              </div>
+            </div>
+
+            <div className="sidebar-section">
+              <div className="sidebar-label">Updated</div>
+              <div className="sidebar-date">
+                <Calendar size={14} />
+                <span>{new Date(issueDetail.fields.updated).toLocaleDateString()}</span>
+              </div>
+            </div>
+
+            <div className="sidebar-section">
+              <div className="sidebar-label">Fix Version</div>
+              <div className="sidebar-value">
+                <Package size={14} />
+                <select 
+                  className="version-select"
+                  value={issueDetail.fields.fixVersions?.[0]?.id || ''}
+                  onChange={(e) => handleUpdateVersion(e.target.value)}
+                  disabled={isUpdatingVersions}
+                >
+                  <option value="">None</option>
+                  {projectVersions.map(v => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} {v.released ? '(Released)' : ''}
+                    </option>
+                  ))}
+                </select>
+                {isUpdatingVersions && (
+                  <Loader2 size={12} className="spinner" />
+                )}
+              </div>
+            </div>
+
+            <div className="sidebar-section">
+              <div className="sidebar-label">Labels</div>
+              <div className="sidebar-labels">
+                {(issueDetail.fields.labels || []).map(label => (
+                  <span key={label} className="label-tag">
+                    {label}
+                    <button 
+                      className="label-remove" 
+                      onClick={() => handleRemoveLabel(label)}
+                      disabled={isUpdatingLabels}
+                      title="Remove Label"
+                    >
+                      <X size={10} />
+                    </button>
+                  </span>
+                ))}
+                <div className="add-label-wrapper" style={{ position: 'relative' }}>
+                  {isUpdatingLabels ? (
+                    <Loader2 size={12} className="spinner" />
+                  ) : (
+                    <PlusCircle size={12} style={{ color: 'var(--primary)' }} />
+                  )}
+                  <input 
+                    type="text" 
+                    className="add-label-input" 
+                    placeholder="Add..."
+                    value={newLabelText}
+                    onChange={(e) => setNewLabelText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        handleAddLabel();
+                      }
+                    }}
+                    onFocus={() => setShowLabelSuggestions(labelSuggestions.length > 0)}
+                    onBlur={() => setTimeout(() => setShowLabelSuggestions(false), 200)}
+                    disabled={isUpdatingLabels}
+                  />
+                  {showLabelSuggestions && (
+                    <div className="label-suggestions-dropdown">
+                      {labelSuggestions.map(label => (
+                        <div 
+                          key={label} 
+                          className="label-suggestion-item"
+                          onClick={() => handleAddLabel(label)}
+                        >
+                          {label}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {toasts.length > 0 && (
+        <div className="standalone-toast-container">
+          {toasts.map(toast => (
+            <div key={toast.id} className={`standalone-toast ${toast.type}`}>
+              {toast.type === 'success' && <CheckCircle size={16} />}
+              {toast.type === 'error' && <AlertCircle size={16} />}
+              {toast.type === 'info' && <Info size={16} />}
+              {toast.message}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function App() {
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +774,9 @@ function App() {
   const [statusFilter, setStatusFilter] = useState('');
   
   const [selectedIssueKey, setSelectedIssueKey] = useState(null);
+  const [isDrawerExpanded, setIsDrawerExpanded] = useState(false);
+  const [isStandaloneView, setIsStandaloneView] = useState(false);
+  const isInitialLoad = useRef(true);
   const [issueDetail, setIssueDetail] = useState(null);
   const [comments, setComments] = useState([]);
   const [transitions, setTransitions] = useState([]);
@@ -102,6 +814,76 @@ function App() {
   const [searchSuggestions, setSearchSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
+
+  const [projectVersions, setProjectVersions] = useState([]);
+  const [newLabelText, setNewLabelText] = useState('');
+  const [labelSuggestions, setLabelSuggestions] = useState([]);
+  const [showLabelSuggestions, setShowLabelSuggestions] = useState(false);
+  const [isUpdatingLabels, setIsUpdatingLabels] = useState(false);
+  const [isUpdatingVersions, setIsUpdatingVersions] = useState(false);
+
+  // URL hash sync - open issue from URL
+  useEffect(() => {
+    const checkHash = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith('#/issue/')) {
+        const issueKey = hash.replace('#/issue/', '');
+        if (issueKey && issueKey !== selectedIssueKey) {
+          openDrawer(issueKey);
+        }
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => window.removeEventListener('hashchange', checkHash);
+  }, []);
+
+  // Fetch label suggestions when typing
+  useEffect(() => {
+    if (!newLabelText || newLabelText.length < 1) {
+      setLabelSuggestions([]);
+      setShowLabelSuggestions(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const labels = await searchLabels(newLabelText);
+        const currentLabels = issueDetail?.fields?.labels || [];
+        const filtered = labels.filter(l => !currentLabels.includes(l));
+        setLabelSuggestions(filtered);
+        setShowLabelSuggestions(filtered.length > 0);
+      } catch (err) {
+        console.error('Label search error:', err);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [newLabelText, issueDetail]);
+
+  useEffect(() => {
+    const checkStandalone = () => {
+      const hash = window.location.hash;
+      
+      // Only treat as standalone on initial page load
+      // Ignore hash changes from clicking issues in the dashboard
+      if (isInitialLoad.current) {
+        setIsStandaloneView(hash.startsWith('#/view/'));
+        isInitialLoad.current = false;
+      }
+    };
+    
+    checkStandalone();
+    window.addEventListener('hashchange', checkStandalone);
+    window.addEventListener('popstate', checkStandalone);
+    window.addEventListener('load', checkStandalone);
+    
+    return () => {
+      window.removeEventListener('hashchange', checkStandalone);
+      window.removeEventListener('popstate', checkStandalone);
+      window.removeEventListener('load', checkStandalone);
+    };
+  }, []);
 
   const addToast = useCallback((message, type = 'info') => {
     const id = Date.now();
@@ -229,6 +1011,7 @@ function App() {
   }, [showSuggestions]);
 
   const openDrawer = async (issueKey) => {
+    isInitialLoad.current = false;
     setSelectedIssueKey(issueKey);
     setDrawerLoading(true);
     setDrawerError(null);
@@ -241,6 +1024,8 @@ function App() {
     setTargetAccountId('');
     setAssigneeSearch('');
     setUploadMessage('');
+    setNewLabelText('');
+    setIsDrawerExpanded(false);
     
     try {
       const [detailData, commentsData, transitionsData, usersData] = await Promise.all([
@@ -253,6 +1038,12 @@ function App() {
       setComments(commentsData);
       setTransitions(transitionsData);
       setAssignableUsers(usersData);
+
+      // Fetch project versions if project info is available
+      if (detailData.fields.project?.key) {
+        const versions = await fetchProjectVersions(detailData.fields.project.key).catch(() => []);
+        setProjectVersions(versions);
+      }
     } catch (err) {
       setDrawerError(err.message || 'Failed to load issue details');
     } finally {
@@ -352,6 +1143,62 @@ function App() {
     }
   };
 
+  const handleAddLabel = async (labelToAdd) => {
+    const label = (typeof labelToAdd === 'string' ? labelToAdd : newLabelText).trim();
+    if (!label) return;
+    const currentLabels = issueDetail.fields.labels || [];
+    if (currentLabels.includes(label)) return;
+    
+    setIsUpdatingLabels(true);
+    try {
+      const updatedLabels = [...currentLabels, label];
+      await updateIssue(selectedIssueKey, { labels: updatedLabels });
+      const updatedDetail = { ...issueDetail };
+      updatedDetail.fields.labels = updatedLabels;
+      setIssueDetail(updatedDetail);
+      setNewLabelText('');
+      setShowLabelSuggestions(false);
+      addToast('Label added', 'success');
+    } catch (err) {
+      addToast(`Error adding label: ${err.message}`, 'error');
+    } finally {
+      setIsUpdatingLabels(false);
+    }
+  };
+
+  const handleRemoveLabel = async (labelToRemove) => {
+    setIsUpdatingLabels(true);
+    try {
+      const updatedLabels = issueDetail.fields.labels.filter(l => l !== labelToRemove);
+      await updateIssue(selectedIssueKey, { labels: updatedLabels });
+      const updatedDetail = { ...issueDetail };
+      updatedDetail.fields.labels = updatedLabels;
+      setIssueDetail(updatedDetail);
+      addToast('Label removed', 'success');
+    } catch (err) {
+      addToast(`Error removing label: ${err.message}`, 'error');
+    } finally {
+      setIsUpdatingLabels(false);
+    }
+  };
+
+  const handleUpdateVersion = async (versionId) => {
+    setIsUpdatingVersions(true);
+    try {
+      const fixVersions = versionId ? [{ id: versionId }] : [];
+      await updateIssue(selectedIssueKey, { fixVersions });
+      const updatedDetail = { ...issueDetail };
+      const selectedVersion = projectVersions.find(v => v.id === versionId);
+      updatedDetail.fields.fixVersions = selectedVersion ? [selectedVersion] : [];
+      setIssueDetail(updatedDetail);
+      addToast('Fix version updated', 'success');
+    } catch (err) {
+      addToast(`Error updating version: ${err.message}`, 'error');
+    } finally {
+      setIsUpdatingVersions(false);
+    }
+  };
+
   const renderLoadingSkeleton = () => (
     <div className="table-container">
       <table className="issue-table">
@@ -378,6 +1225,10 @@ function App() {
       </table>
     </div>
   );
+
+  if (isStandaloneView) {
+    return <StandaloneIssuePage />;
+  }
 
   return (
     <div className="dashboard-container">
@@ -570,31 +1421,61 @@ function App() {
 
       {selectedIssueKey && (
         <div className="drawer-overlay" onClick={closeDrawer}>
-          <div className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+          <div className={`drawer ${isDrawerExpanded ? 'expanded' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="drawer-title">
             <div className="drawer-header">
               <div className="drawer-header-content">
-                <h2 id="drawer-title">{selectedIssueKey}</h2>
+                <div className="drawer-breadcrumb">
+                  <span className="drawer-breadcrumb-project">{projectKey}</span>
+                  <span>/</span>
+                  <span>{selectedIssueKey}</span>
+                </div>
                 {issueDetail && (
-                  <span className="subtitle">
+                  <h2 id="drawer-title">
                     {getIssueTypeIcon(issueDetail.fields.issuetype?.name)}
-                    {issueDetail.fields.issuetype?.name} • Created {new Date(issueDetail.fields.created).toLocaleDateString()}
-                  </span>
+                    {issueDetail.fields.summary}
+                  </h2>
                 )}
               </div>
-              <button className="close-btn" onClick={closeDrawer} aria-label="Close drawer">
-                <X size={24} />
-              </button>
+              <div className="drawer-header-actions">
+                <button 
+                  className="action-btn" 
+                  onClick={() => setIsDrawerExpanded(!isDrawerExpanded)}
+                  aria-label={isDrawerExpanded ? "Collapse" : "Expand to full view"}
+                >
+                  {isDrawerExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                </button>
+                <button 
+                  className="action-btn" 
+                  onClick={() => window.open(`/#/view/${selectedIssueKey}`, '_blank')}
+                  aria-label="Open in new tab"
+                >
+                  <ExternalLink size={18} />
+                </button>
+                <button 
+                  className="action-btn" 
+                  onClick={() => {
+                    navigator.clipboard.writeText(window.location.href);
+                    addToast('Link copied to clipboard', 'success');
+                  }}
+                  aria-label="Copy link"
+                >
+                  <Link2 size={18} />
+                </button>
+                <button className="close-btn" onClick={closeDrawer} aria-label="Close drawer">
+                  <X size={20} />
+                </button>
+              </div>
             </div>
             
             <div className="drawer-body">
               {drawerLoading && (
-                <div className="loading">
+                <div className="loading" style={{ gridColumn: '1 / -1' }}>
                   <Loader2 size={24} className="spinner" style={{ animation: 'spin 1s linear infinite' }} />
                   <span style={{ marginLeft: '0.5rem' }}>Loading details...</span>
                 </div>
               )}
               {drawerError && (
-                <div className="error" role="alert">
+                <div className="error" role="alert" style={{ gridColumn: '1 / -1' }}>
                   <AlertCircle size={16} style={{ marginRight: '0.5rem' }} />
                   {drawerError}
                 </div>
@@ -602,19 +1483,173 @@ function App() {
               
               {!drawerLoading && !drawerError && issueDetail && (
                 <>
-                  <div className="detail-section">
-                    <h3>{issueDetail.fields.summary}</h3>
-                    <div className="meta-grid">
-                      <div className="meta-item">
-                        <span className="meta-label">Type</span>
-                        <span className="meta-value">
-                          {getIssueTypeIcon(issueDetail.fields.issuetype?.name)}
-                          {' '}
-                          {issueDetail.fields.issuetype?.name || 'Unknown'}
-                        </span>
+                  <div className="drawer-main">
+                    <div className="main-content-section">
+                      <h3>Description</h3>
+                      <div className="description-content">
+                        {issueDetail.fields.descriptionHtml ? (
+                          <div dangerouslySetInnerHTML={{ __html: issueDetail.fields.descriptionHtml }} />
+                        ) : (
+                          issueDetail.fields.descriptionText || <i style={{ color: 'var(--text-muted)' }}>No description provided.</i>
+                        )}
                       </div>
-                      <div className="meta-item">
-                        <span className="meta-label">Status</span>
+                    </div>
+
+                    {issueDetail.fields.subtasksMapped?.length > 0 && (
+                      <div className="main-content-section">
+                        <h3>Subtasks ({issueDetail.fields.subtasksMapped.length})</h3>
+                        <div className="subtask-list">
+                          {issueDetail.fields.subtasksMapped.map(st => (
+                            <div 
+                              key={st.key} 
+                              className="subtask-item"
+                              onClick={() => openDrawer(st.key)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => e.key === 'Enter' && openDrawer(st.key)}
+                            >
+                              <span className="issue-key">
+                                {getIssueTypeIcon('subtask')}
+                                {st.key}
+                              </span>
+                              <span className={`status-badge ${getStatusClass(st.status)}`}>
+                                {st.status}
+                              </span>
+                              <span className="summary">{st.summary}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {issueDetail.fields.issuelinksMapped?.length > 0 && (
+                      <div className="main-content-section">
+                        <h3>Linked Issues ({issueDetail.fields.issuelinksMapped.length})</h3>
+                        <div className="linked-list">
+                          {issueDetail.fields.issuelinksMapped.map(link => (
+                            <div 
+                              key={link.key} 
+                              className="linked-item"
+                              onClick={() => openDrawer(link.key)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => e.key === 'Enter' && openDrawer(link.key)}
+                            >
+                              <Link2 size={14} className="link-type-icon" style={{ color: 'var(--text-muted)' }} />
+                              <span className="link-type">{link.label}</span>
+                              <span className="issue-key">{link.key}</span>
+                              <span className={`status-badge ${getStatusClass(link.status)}`}>
+                                {link.status}
+                              </span>
+                              <span className="summary">{link.summary}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="main-content-section">
+                      <h3>Attachments ({issueDetail.fields.attachment?.length || 0})</h3>
+                      <div className="attachments-list">
+                        {issueDetail.fields.attachment && issueDetail.fields.attachment.length > 0 ? (
+                          issueDetail.fields.attachment.map(att => (
+                            <div key={att.id} className="attachment-item">
+                              <Paperclip size={14} style={{ color: 'var(--text-muted)' }} />
+                              <a 
+                                href={`http://localhost:5000/api/issues/image/proxy?url=${encodeURIComponent(att.content)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {att.filename}
+                              </a>
+                              <span className="size">({Math.round(att.size / 1024)} KB)</span>
+                            </div>
+                          ))
+                        ) : (
+                          <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
+                            No attachments yet.
+                          </div>
+                        )}
+                      </div>
+                      <div className="upload-zone">
+                        <input 
+                          type="file" 
+                          onChange={handleFileUpload} 
+                          disabled={isUploading}
+                          aria-label="Upload attachment"
+                        />
+                        {isUploading && (
+                          <div className="upload-message">
+                            <Loader2 size={14} style={{ animation: 'spin 1s linear infinite', marginRight: '4px' }} />
+                            Uploading...
+                          </div>
+                        )}
+                        {uploadMessage && (
+                          <div className={`upload-message ${uploadMessage.startsWith('Error') ? 'error' : 'success'}`}>
+                            {uploadMessage}
+                          </div>
+                        )}
+                      </div>
+                                        </div>
+
+                    <div className="main-content-section">
+                      <h3>Comments ({comments.length})</h3>
+                      <div className="comment-composer">
+                        <textarea 
+                          className="comment-box" 
+                          placeholder="Add a comment..." 
+                          value={newCommentText}
+                          onChange={(e) => setNewCommentText(e.target.value)}
+                          disabled={isPostingComment}
+                          aria-label="Add comment"
+                        />
+                        <button 
+                          className="btn-primary" 
+                          onClick={handlePostComment}
+                          disabled={!newCommentText.trim() || isPostingComment}
+                          aria-label="Post comment"
+                        >
+                          {isPostingComment ? (
+                            <>
+                              <Loader2 size={16} className="spinner" />
+                              Posting...
+                            </>
+                          ) : 'Post Comment'}
+                        </button>
+                      </div>
+                      {comments.length === 0 ? (
+                        <div style={{ color: 'var(--text-muted)', fontSize: '13px', padding: '16px', textAlign: 'center', background: 'var(--sidebar-bg)', borderRadius: 'var(--radius-md)', marginTop: '16px' }}>
+                          No comments yet. Be the first to comment!
+                        </div>
+                      ) : (
+                        <div className="comments-list">
+                          {[...comments].reverse().map(comment => (
+                            <div key={comment.id} className="comment-item">
+                              <div className="comment-header">
+                                <span className="avatar">
+                                  {getInitials(comment.author?.displayName || 'Unknown')}
+                                </span>
+                                <span className="comment-author">{comment.author?.displayName || 'Unknown'}</span>
+                                <span className="comment-date">{new Date(comment.created).toLocaleString()}</span>
+                              </div>
+                              <div className="comment-body">
+                                {comment.renderedHtml ? (
+                                  <div dangerouslySetInnerHTML={{ __html: comment.renderedHtml }} />
+                                ) : (
+                                  comment.bodyText || <i>Empty comment</i>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="drawer-sidebar">
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Status</div>
+                      <div className="status-sidebar">
                         <span className={`status-badge ${getStatusClass(issueDetail.fields.status?.name)}`}>
                           {issueDetail.fields.status?.name || 'Unknown'}
                         </span>
@@ -625,7 +1660,7 @@ function App() {
                             onChange={(e) => setTargetTransitionId(e.target.value)}
                             aria-label="Select transition"
                           >
-                            <option value="">Select transition...</option>
+                            <option value="">Transition...</option>
                             {[...transitions]
                               .sort((a, b) => {
                                 const aName = (a.to?.name || a.name).toLowerCase();
@@ -639,293 +1674,201 @@ function App() {
                               ))}
                           </select>
                           <button 
-                            className="btn-primary"
+                            className="btn-primary btn-sm"
                             disabled={!targetTransitionId || isTransitioning}
                             onClick={handleUpdateStatus}
                             aria-label="Update status"
                           >
-                            {isTransitioning ? (
-                              <>
-                                <Loader2 size={14} className="spinner" />
-                                Updating...
-                              </>
-                            ) : 'Update'}
+                            {isTransitioning ? '...' : 'Go'}
                           </button>
                         </div>
                       </div>
-                      <div className="meta-item">
-                        <span className="meta-label">Priority</span>
+                    </div>
+
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Assignee</div>
+                      <div className="assignee-sidebar">
+                        {issueDetail.fields.assignee ? (
+                          <div className="user-info">
+                            <span className="avatar small">
+                              {getInitials(issueDetail.fields.assignee.displayName)}
+                            </span>
+                            <span style={{ fontSize: '13px' }}>{issueDetail.fields.assignee.displayName}</span>
+                          </div>
+                        ) : (
+                          <span className="unassigned-text">Unassigned</span>
+                        )}
+                        <input 
+                          type="text" 
+                          className="text-input" 
+                          placeholder="Change assignee..." 
+                          value={assigneeSearch}
+                          onChange={(e) => setAssigneeSearch(e.target.value)}
+                          aria-label="Search for assignee"
+                        />
+                        {assigneeSearch.trim() && (
+                          <div className="assignee-suggestions-dropdown">
+                            {assignableUsers
+                              .filter(u => u.displayName.toLowerCase().includes(assigneeSearch.toLowerCase()))
+                              .slice(0, 10)
+                              .map(u => (
+                                <div 
+                                  key={u.accountId} 
+                                  className="assignee-suggestion-item"
+                                  onClick={() => {
+                                    setTargetAccountId(u.accountId);
+                                    setAssigneeSearch(u.displayName);
+                                  }}
+                                >
+                                  <span className="avatar small">
+                                    {getInitials(u.displayName)}
+                                  </span>
+                                  <span className="user-name">{u.displayName}</span>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+                        {targetAccountId && (
+                          <div className="assignee-actions">
+                            <button 
+                              className="btn-primary btn-sm"
+                              disabled={isAssigning}
+                              onClick={handleAssignUser}
+                              aria-label="Assign"
+                            >
+                              {isAssigning ? '...' : 'Assign'}
+                            </button>
+                            <button 
+                              className="btn-icon" 
+                              onClick={() => {
+                                setTargetAccountId('');
+                                setAssigneeSearch('');
+                              }}
+                              aria-label="Clear"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Priority</div>
+                      <div className="sidebar-value">
                         <span className={`priority-badge ${issueDetail.fields.priority?.name?.toLowerCase().replace(/\s+/g, '-') || ''}`}>
                           {getPriorityIcon(issueDetail.fields.priority?.name)}
                           {issueDetail.fields.priority?.name || 'None'}
                         </span>
                       </div>
-                      <div className="meta-item">
-                        <span className="meta-label">Assignee</span>
-                        {issueDetail.fields.assignee ? (
-                          <div className="assignee-cell">
-                            <span className="avatar large">
-                              {getInitials(issueDetail.fields.assignee.displayName)}
-                            </span>
-                            <span>{issueDetail.fields.assignee.displayName}</span>
-                          </div>
-                        ) : (
-                          <span>Unassigned</span>
-                        )}
-                        <div className="assignee-control-wrapper">
-                          <input 
-                            type="text" 
-                            className="text-input" 
-                            placeholder="Type to search users..." 
-                            value={assigneeSearch}
-                            onChange={(e) => {
-                              setAssigneeSearch(e.target.value);
-                            }}
-                            onFocus={() => {
-                              if (assigneeSearch.trim().length > 0) {
-                                // Keep it open
-                              }
-                            }}
-                            aria-label="Search for assignee"
-                          />
-                          {assigneeSearch.trim() && (
-                            <div className="assignee-suggestions-dropdown">
-                              {assignableUsers
-                                .filter(u => u.displayName.toLowerCase().includes(assigneeSearch.toLowerCase()))
-                                .slice(0, 10)
-                                .map(u => (
-                                  <div 
-                                    key={u.accountId} 
-                                    className="assignee-suggestion-item"
-                                    onClick={() => {
-                                      setTargetAccountId(u.accountId);
-                                      setAssigneeSearch(u.displayName);
-                                    }}
-                                  >
-                                    <span className="avatar small">
-                                      {getInitials(u.displayName)}
-                                    </span>
-                                    <span className="user-name">{u.displayName}</span>
-                                  </div>
-                                ))}
-                            </div>
-                          )}
-                          <div className="assignee-actions">
-                            <button 
-                              className="btn-primary"
-                              disabled={!targetAccountId || isAssigning}
-                              onClick={handleAssignUser}
-                              aria-label="Assign user"
-                            >
-                              {isAssigning ? (
-                                <>
-                                  <Loader2 size={14} className="spinner" />
-                                  Saving...
-                                </>
-                              ) : 'Assign'}
-                            </button>
-                            {targetAccountId && (
-                              <button 
-                                className="btn-secondary" 
-                                onClick={() => {
-                                  setTargetAccountId('');
-                                  setAssigneeSearch('');
-                                }}
-                              >
-                                Clear
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                    </div>
+
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Reporter</div>
+                      <div className="sidebar-value">
+                        <span className="avatar small">
+                          {getInitials(issueDetail.fields.reporter?.displayName || 'Unknown')}
+                        </span>
+                        <span>{issueDetail.fields.reporter?.displayName || 'Unknown'}</span>
                       </div>
-                      <div className="meta-item">
-                        <span className="meta-label">Reporter</span>
-                        <div className="assignee-cell">
-                          {issueDetail.fields.reporter ? (
-                            <>
-                              <span className="avatar">
-                                {getInitials(issueDetail.fields.reporter.displayName)}
-                              </span>
-                              <span>{issueDetail.fields.reporter.displayName}</span>
-                            </>
-                          ) : (
-                            <span>Unknown</span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="meta-item">
-                        <span className="meta-label">Created</span>
+                    </div>
+
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Created</div>
+                      <div className="sidebar-date">
+                        <Calendar size={14} />
                         <span>{new Date(issueDetail.fields.created).toLocaleDateString()}</span>
                       </div>
                     </div>
-                  </div>
-                  
-                  <div className="detail-section">
-                    <h3>Description</h3>
-                    <div className="description-content">
-                      {issueDetail.fields.descriptionHtml ? (
-                        <div dangerouslySetInnerHTML={{ __html: issueDetail.fields.descriptionHtml }} />
-                      ) : (
-                        issueDetail.fields.descriptionText || <i>No description provided.</i>
-                      )}
-                    </div>
-                  </div>
 
-                  {issueDetail.fields.subtasksMapped?.length > 0 && (
-                    <div className="detail-section">
-                      <h3>Subtasks ({issueDetail.fields.subtasksMapped.length})</h3>
-                      <div className="subtask-list">
-                        {issueDetail.fields.subtasksMapped.map(st => (
-                          <div 
-                            key={st.key} 
-                            className="subtask-item"
-                            onClick={() => openDrawer(st.key)}
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => e.key === 'Enter' && openDrawer(st.key)}
-                          >
-                            <span className="issue-key">
-                              {getIssueTypeIcon('subtask')}
-                              {st.key}
-                            </span>
-                            <span className={`status-badge ${getStatusClass(st.status)}`}>
-                              {st.status}
-                            </span>
-                            <span className="summary">{st.summary}</span>
-                          </div>
-                        ))}
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Updated</div>
+                      <div className="sidebar-date">
+                        <Calendar size={14} />
+                        <span>{new Date(issueDetail.fields.updated).toLocaleDateString()}</span>
                       </div>
                     </div>
-                  )}
 
-                  {issueDetail.fields.issuelinksMapped?.length > 0 && (
-                    <div className="detail-section">
-                      <h3>Linked Issues ({issueDetail.fields.issuelinksMapped.length})</h3>
-                      <div className="linked-list">
-                        {issueDetail.fields.issuelinksMapped.map(link => (
-                          <div 
-                            key={link.key} 
-                            className="linked-item"
-                            onClick={() => openDrawer(link.key)}
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => e.key === 'Enter' && openDrawer(link.key)}
-                          >
-                            <Link2 size={14} className="link-type-icon" style={{ color: 'var(--text-muted)' }} />
-                            <span className="link-type">{link.label}</span>
-                            <span className="issue-key">{link.key}</span>
-                            <span className={`status-badge ${getStatusClass(link.status)}`}>
-                              {link.status}
-                            </span>
-                            <span className="summary">{link.summary}</span>
-                          </div>
-                        ))}
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Fix Version</div>
+                      <div className="sidebar-value">
+                        <Package size={14} />
+                        <select 
+                          className="version-select"
+                          value={issueDetail.fields.fixVersions?.[0]?.id || ''}
+                          onChange={(e) => handleUpdateVersion(e.target.value)}
+                          disabled={isUpdatingVersions}
+                        >
+                          <option value="">None</option>
+                          {projectVersions.map(v => (
+                            <option key={v.id} value={v.id}>
+                              {v.name} {v.released ? '(Released)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                        {isUpdatingVersions && (
+                          <Loader2 size={12} className="spinner" />
+                        )}
                       </div>
                     </div>
-                  )}
 
-                  <div className="detail-section">
-                    <h3>Attachments</h3>
-                    <div className="attachments-list">
-                      {issueDetail.fields.attachment && issueDetail.fields.attachment.length > 0 ? (
-                        issueDetail.fields.attachment.map(att => (
-                          <div key={att.id} className="attachment-item">
-                            <Paperclip size={14} style={{ color: 'var(--text-muted)' }} />
-                            <a 
-                              href={`http://localhost:5000/api/issues/image/proxy?url=${encodeURIComponent(att.content)}`}
-                              target="_blank"
-                              rel="noreferrer"
+                    <div className="sidebar-section">
+                      <div className="sidebar-label">Labels</div>
+                      <div className="sidebar-labels">
+                        {(issueDetail.fields.labels || []).map(label => (
+                          <span key={label} className="label-tag">
+                            {label}
+                            <button 
+                              className="label-remove" 
+                              onClick={() => handleRemoveLabel(label)}
+                              disabled={isUpdatingLabels}
+                              title="Remove Label"
                             >
-                              {att.filename}
-                            </a>
-                            <span className="size">({Math.round(att.size / 1024)} KB)</span>
-                          </div>
-                        ))
-                      ) : (
-                        <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                          No attachments yet.
-                        </div>
-                      )}
-                    </div>
-                    <div className="upload-zone">
-                      <input 
-                        type="file" 
-                        onChange={handleFileUpload} 
-                        disabled={isUploading}
-                        aria-label="Upload attachment"
-                      />
-                      {isUploading && (
-                        <div className="upload-message">
-                          <Loader2 size={14} style={{ animation: 'spin 1s linear infinite', marginRight: '0.25rem' }} />
-                          Uploading...
-                        </div>
-                      )}
-                      {uploadMessage && (
-                        <div className={`upload-message ${uploadMessage.startsWith('Error') ? 'error' : 'success'}`}>
-                          {uploadMessage}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="detail-section">
-                    <h3>Comments ({comments.length})</h3>
-                    {comments.length === 0 ? (
-                      <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', padding: '1rem', textAlign: 'center', background: '#fafbfc', borderRadius: 'var(--radius-md)' }}>
-                        No comments yet. Be the first to comment!
-                      </div>
-                    ) : (
-                      <div className="comments-list">
-                        {[...comments].reverse().map(comment => (
-                          <div key={comment.id} className="comment-item">
-                            <div className="comment-header">
-                              <span className="avatar">
-                                {getInitials(comment.author?.displayName || 'Unknown')}
-                              </span>
-                              <span className="comment-author">{comment.author?.displayName || 'Unknown'}</span>
-                              <span className="comment-date">{new Date(comment.created).toLocaleString()}</span>
-                            </div>
-                            <div className="comment-body">
-                              {comment.renderedHtml ? (
-                                <div dangerouslySetInnerHTML={{ __html: comment.renderedHtml }} />
-                              ) : (
-                                comment.bodyText || <i>Empty comment</i>
-                              )}
-                            </div>
-                          </div>
+                              <X size={10} />
+                            </button>
+                          </span>
                         ))}
+                        <div className="add-label-wrapper" style={{ position: 'relative' }}>
+                          {isUpdatingLabels ? (
+                            <Loader2 size={12} className="spinner" />
+                          ) : (
+                            <PlusCircle size={12} style={{ color: 'var(--primary)' }} />
+                          )}
+                          <input 
+                            type="text" 
+                            className="add-label-input" 
+                            placeholder="Add..."
+                            value={newLabelText}
+                            onChange={(e) => setNewLabelText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                handleAddLabel();
+                              }
+                            }}
+                            onFocus={() => setShowLabelSuggestions(labelSuggestions.length > 0)}
+                            onBlur={() => setTimeout(() => setShowLabelSuggestions(false), 200)}
+                            disabled={isUpdatingLabels}
+                          />
+                          {showLabelSuggestions && (
+                            <div className="label-suggestions-dropdown">
+                              {labelSuggestions.map(label => (
+                                <div 
+                                  key={label} 
+                                  className="label-suggestion-item"
+                                  onClick={() => handleAddLabel(label)}
+                                >
+                                  {label}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 </>
               )}
             </div>
-            
-            {!drawerLoading && !drawerError && issueDetail && (
-              <div className="drawer-footer">
-                <textarea 
-                  className="comment-box" 
-                  placeholder="Add a comment..." 
-                  value={newCommentText}
-                  onChange={(e) => setNewCommentText(e.target.value)}
-                  disabled={isPostingComment}
-                  aria-label="Add comment"
-                />
-                <button 
-                  className="btn-primary" 
-                  onClick={handlePostComment}
-                  disabled={!newCommentText.trim() || isPostingComment}
-                  aria-label="Post comment"
-                >
-                  {isPostingComment ? (
-                    <>
-                      <Loader2 size={16} className="spinner" />
-                      Posting...
-                    </>
-                  ) : 'Post Comment'}
-                </button>
-              </div>
-            )}
           </div>
         </div>
       )}

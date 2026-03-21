@@ -125,7 +125,7 @@ const getIssueDetail = async (issueKey) => {
         const client = getJiraClient();
         const response = await client.get(`/rest/api/3/issue/${issueKey}`, {
             params: {
-                fields: 'summary,description,status,priority,issuetype,assignee,reporter,created,updated,project,subtasks,issuelinks,attachment',
+                fields: 'summary,description,status,priority,issuetype,assignee,reporter,created,updated,project,subtasks,issuelinks,attachment,labels,fixVersions',
                 expand: 'renderedFields'
             }
         });
@@ -395,11 +395,21 @@ const getIssueTypes = async (projectKey) => {
     }
 };
 
+const getProjectVersions = async (projectKey) => {
+    try {
+        const client = getJiraClient();
+        const response = await client.get(`/rest/api/3/project/${projectKey}/versions`);
+        return response.data || [];
+    } catch (error) {
+        console.error(`Error fetching versions for project ${projectKey}:`, error.message);
+        throw error;
+    }
+};
+
 const createIssue = async ({ projectKey, summary, description, issueType, priority }) => {
     try {
         const client = getJiraClient();
         
-        // Construct ADF description if provided
         let descADF = null;
         if (description) {
             descADF = {
@@ -431,6 +441,34 @@ const createIssue = async ({ projectKey, summary, description, issueType, priori
     }
 };
 
+const updateIssue = async (issueKey, fields) => {
+    try {
+        const client = getJiraClient();
+        await client.put(`/rest/api/3/issue/${issueKey}`, { fields });
+        return { success: true };
+    } catch (error) {
+        console.error(`Error updating issue ${issueKey}:`, error.message);
+        throw error;
+    }
+};
+
+const searchLabels = async (query) => {
+    try {
+        const client = getJiraClient();
+        const response = await client.get('/rest/api/3/jql/autocompletedata/suggestions', {
+            params: {
+                fieldName: 'labels',
+                fieldValue: query || ''
+            }
+        });
+        // response.data.results is an array of { displayName, value }
+        return (response.data.results || []).map(item => item.value);
+    } catch (error) {
+        console.error('Error searching labels:', error.message);
+        throw error;
+    }
+};
+
 module.exports = {
     searchIssues,
     getIssueDetail,
@@ -443,6 +481,9 @@ module.exports = {
     attachFile,
     getProjects,
     getIssueTypes,
+    getProjectVersions,
+    updateIssue,
+    searchLabels,
     createIssue,
     downloadAttachment,
     adfToText

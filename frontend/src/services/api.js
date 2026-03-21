@@ -126,7 +126,39 @@ export const createIssue = async (issueData) => {
     const response = await axios.post(`${API_BASE_URL}/issues`, issueData);
     return response.data;
   } catch (error) {
-    console.error('Error creating issue:', error);
+    console.error('Error creating issue:', error.error);
+    throw error;
+  }
+};
+
+export const updateIssue = async (issueKey, fields) => {
+  try {
+    const response = await axios.put(`${API_BASE_URL}/issues/${issueKey}`, { fields });
+    return response.data;
+  } catch (error) {
+    console.error('Error updating issue:', error.error);
+    throw error;
+  }
+};
+
+export const fetchProjectVersions = async (projectKey) => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/projects/${projectKey}/versions`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching project versions:', error.error);
+    throw error;
+  }
+};
+
+export const searchLabels = async (query) => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/issues/labels/search`, {
+      params: { query }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error searching labels:', error.error);
     throw error;
   }
 };
