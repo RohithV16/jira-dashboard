@@ -5,8 +5,7 @@ const router = express.Router();
 const jiraService = require('../service/jiraService');
 
 const upload = multer({ 
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 10 * 1024 * 1024 }
+    storage: multer.memoryStorage()
 });
 
 const mutationLimiter = rateLimit({

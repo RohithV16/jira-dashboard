@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import React, { useRef } from 'react';
 import { 
   X, Link2, ExternalLink
 } from 'lucide-react';
@@ -6,7 +6,7 @@ import IssueDetailPanel from './IssueDetailPanel';
 import { getIssueTypeIcon } from '../utils/issueHelpers.jsx';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
-export default function IssueDrawer({
+export default React.memo(function IssueDrawer({
   issueKey,
   isExpanded,
   onClose,
@@ -152,4 +152,4 @@ export default function IssueDrawer({
       </div>
     </div>
   );
-}
+});

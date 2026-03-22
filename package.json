@@ -1,9 +1,17 @@
 {
-  "name": "jira-dashboard",
+  "name": "jira-pat",
   "version": "1.0.0",
-  "description": "Jira Dashboard Root",
+  "description": "Professional Jira Dashboard CLI tool",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
   "scripts": {
-    "start": "concurrently \"npm run start --prefix backend\" \"npm run dev --prefix frontend\""
+    "start": "concurrently \"npm run start --workspace backend\" \"npm run dev --workspace frontend\""
+  },
+  "bin": {
+    "jira": "./bin/jira.js",
+    "jira-config": "./bin/jira.js"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

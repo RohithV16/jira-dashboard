@@ -156,17 +156,10 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
     const file = e.target.files?.[0];
     if (!file || !issueKey) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      setUploadMessage('Error: File size exceeds 10MB limit');
-      return;
-    }
-
     setIsUploading(true);
     setUploadMessage('');
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      await uploadAttachment(issueKey, formData);
+      await uploadAttachment(issueKey, file);
       setUploadMessage('File uploaded successfully');
       addToast('File attached successfully', 'success');
       const updatedDetail = await fetchIssueDetail(issueKey);

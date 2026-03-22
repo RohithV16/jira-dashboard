@@ -46,6 +46,22 @@ function App() {
 
   const { toasts, addToast, removeToast } = useToasts();
 
+  const refetchIssues = useCallback(() => {
+    setLoading(true);
+    getIssues({
+      project: projectKey,
+      status: statusFilter ? statusFilter : 'exclude:Done,Cancelled,Closed',
+      startAt: currentPage * pageSize,
+      maxResults: pageSize,
+    })
+      .then(data => {
+        setIssues(data.issues || []);
+        setTotalIssues(data.total || 0);
+      })
+      .catch(err => setError(err.message || 'Failed to fetch issues'))
+      .finally(() => setLoading(false));
+  }, [projectKey, statusFilter, currentPage, pageSize]);
+
   const {
     issueDetail,
     comments,
@@ -82,22 +98,6 @@ function App() {
     handleRemoveLabel,
     handleUpdateStatus
   } = useIssueDrawer(selectedIssueKey, addToast, refetchIssues);
-
-  function refetchIssues() {
-    setLoading(true);
-    getIssues({
-      project: projectKey,
-      status: statusFilter ? statusFilter : 'exclude:Done,Cancelled,Closed',
-      startAt: currentPage * pageSize,
-      maxResults: pageSize,
-    })
-      .then(data => {
-        setIssues(data.issues || []);
-        setTotalIssues(data.total || 0);
-      })
-      .catch(err => setError(err.message || 'Failed to fetch issues'))
-      .finally(() => setLoading(false));
-  }
 
   useEffect(() => {
     setProjectsLoading(true);
@@ -144,24 +144,12 @@ function App() {
   }, []);
 
   useEffect(() => {
-    setLoading(true);
-    getIssues({
-      project: projectKey,
-      status: statusFilter ? statusFilter : 'exclude:Done,Cancelled,Closed',
-      startAt: currentPage * pageSize,
-      maxResults: pageSize,
-    })
-      .then(data => {
-        setIssues(data.issues || []);
-        setTotalIssues(data.total || 0);
-      })
-      .catch(err => setError(err.message || 'Failed to fetch issues'))
-      .finally(() => setLoading(false));
-  }, [projectKey, statusFilter, currentPage, pageSize]);
-
-  useEffect(() => {
     setCurrentPage(0);
   }, [statusFilter, searchQuery]);
+
+  useEffect(() => {
+    refetchIssues();
+  }, [refetchIssues]);
 
   useEffect(() => {
     if (!searchQuery) {
@@ -189,7 +177,7 @@ function App() {
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, projectKey]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -232,23 +220,23 @@ function App() {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');
   };
 
-  const openDrawer = (issueKey) => {
+  const openDrawer = useCallback((issueKey) => {
     setSelectedIssueKey(issueKey);
     setIsDrawerExpanded(false);
-  };
+  }, []);
 
-  const closeDrawer = () => {
+  const closeDrawer = useCallback(() => {
     setSelectedIssueKey(null);
-  };
+  }, []);
 
-  const handleSubtaskClick = (key) => {
+  const handleSubtaskClick = useCallback((key) => {
     setSelectedIssueKey(key);
-  };
+  }, []);
 
-  const handleCreateSuccess = () => {
+  const handleCreateSuccess = useCallback(() => {
     setShowCreateModal(false);
     refetchIssues();
-  };
+  }, [refetchIssues]);
 
   const handleStatusFilterChange = useCallback((value) => {
     setStatusFilter(prev => prev === value ? '' : value);

@@ -1,56 +1,5 @@
-import { Bug, FileText, ClipboardList, Layers, Inbox } from 'lucide-react';
-
-const SEVERITY_FIELD = 'customfield_10260';
-
-const getIssueTypeIcon = (type) => {
-  if (!type) return <FileText size={16} />;
-  const name = type.toLowerCase();
-  if (name.includes('bug')) return <Bug size={16} />;
-  if (name.includes('story') || name.includes('epic')) return <Layers size={16} />;
-  if (name.includes('task')) return <ClipboardList size={16} />;
-  return <FileText size={16} />;
-};
-
-const getStatusClass = (status) => {
-  if (!status) return '';
-  const normalized = status.toLowerCase().replace(/\s+/g, '-');
-  if (normalized === 'in-progress') return 'in-progress';
-  if (normalized === 'done') return 'done';
-  if (normalized === 'closed') return 'closed';
-  return 'todo';
-};
-
-const getSeverityIcon = (severity) => {
-  if (!severity) return null;
-  const name = severity.toLowerCase();
-  if (name.includes('blocker') || name.includes('critical') || name.includes('sev-1')) {
-    return <span style={{ color: '#de350b' }}>●</span>;
-  }
-  if (name.includes('major') || name.includes('sev-2')) {
-    return <span style={{ color: '#ff8b00' }}>▲</span>;
-  }
-  if (name.includes('minor') || name.includes('sev-3')) {
-    return <span style={{ color: '#0052cc' }}>◆</span>;
-  }
-  if (name.includes('trivial') || name.includes('sev-4') || name.includes('sev-5')) {
-    return <span style={{ color: '#6b778c' }}>▼</span>;
-  }
-  return <span style={{ color: '#6b778c' }}>●</span>;
-};
-
-const formatSeverity = (severity) => {
-  if (!severity) return '';
-  return severity;
-};
-
-const getInitials = (name) => {
-  if (!name) return '?';
-  const parts = name.split(' ');
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
-  return name.substring(0, 2).toUpperCase();
-};
+import React, { Inbox } from 'react';
+import { getIssueTypeIcon, getStatusClass, getSeverityIcon, formatSeverity, getInitials, SEVERITY_FIELD } from '../utils/issueHelpers.jsx';
 
 function LoadingSkeleton() {
   return (
@@ -91,7 +40,7 @@ function EmptyState() {
   );
 }
 
-export default function IssueTable({ issues, loading, onRowClick, currentPage = 0, pageSize = 25, total, onPageChange }) {
+export default React.memo(function IssueTable({ issues, loading, onRowClick, currentPage = 0, pageSize = 25, total, onPageChange }) {
   const startItem = total > 0 ? currentPage * pageSize + 1 : 0;
   const endItem = Math.min((currentPage + 1) * pageSize, total);
 
@@ -208,6 +157,6 @@ export default function IssueTable({ issues, loading, onRowClick, currentPage = 
       )}
     </div>
   );
-}
+});
 
-export { getIssueTypeIcon, getStatusClass, getSeverityIcon, formatSeverity, getInitials, SEVERITY_FIELD };
+export { getIssueTypeIcon, getStatusClass, getSeverityIcon, formatSeverity, getInitials, SEVERITY_FIELD } from '../utils/issueHelpers.jsx';

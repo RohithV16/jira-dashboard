@@ -1,164 +1,154 @@
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const TIMEOUT_MS = 15000;
+
+const createSignal = (ms) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return { controller, timer };
+};
+
+export const withRetry = async (fn, maxAttempts = 3, baseDelayMs = 500) => {
+  let lastError;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      const isClientError = error?.response?.status >= 400 && error?.response?.status < 500;
+      if (isClientError || attempt === maxAttempts - 1) {
+        throw error;
+      }
+      const delay = baseDelayMs * Math.pow(2, attempt);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  throw lastError;
+};
+
+const request = async (method, url, config = {}) => {
+  const { controller, timer } = createSignal(TIMEOUT_MS);
+  try {
+    const response = await axios({ method, url, ...config, signal: controller.signal });
+    return response;
+  } catch (error) {
+    if (error.name === 'AbortError' || error.code === 'ERR_CANCELED') {
+      throw new Error('Request timed out. Please check your connection.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 export const getIssues = async (params = {}) => {
-  try {
-    const cleanParams = Object.fromEntries(
-      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
-    );
-    const response = await axios.get(`${API_BASE_URL}/issues`, { params: cleanParams });
+  const cleanParams = Object.fromEntries(
+    Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+  );
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/issues`, { params: cleanParams });
     return response.data;
-  } catch (error) {
-    console.error('Error fetching issues:', error);
-    throw error;
-  }
+  });
 };
 
 export const fetchIssueDetail = async (issueKey) => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/issues/${issueKey}`);
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/issues/${issueKey}`);
     return response.data;
-  } catch (error) {
-    console.error('Error fetching issue details:', error);
-    throw error;
-  }
+  });
 };
 
 export const fetchComments = async (issueKey) => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/issues/${issueKey}/comments`);
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/issues/${issueKey}/comments`);
     return response.data;
-  } catch (error) {
-    console.error('Error fetching comments:', error);
-    throw error;
-  }
+  });
 };
 
 export const postComment = async (issueKey, body) => {
-  try {
-    const response = await axios.post(`${API_BASE_URL}/issues/${issueKey}/comments`, { body });
-    return response.data;
-  } catch (error) {
-    console.error('Error posting comment:', error);
-    throw error;
-  }
+  const response = await request('post', `${API_BASE_URL}/issues/${issueKey}/comments`, { data: { body } });
+  return response.data;
 };
 
 export const fetchTransitions = async (issueKey) => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/issues/${issueKey}/transitions`);
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/issues/${issueKey}/transitions`);
     return response.data;
-  } catch (error) {
-    console.error('Error fetching transitions:', error);
-    throw error;
-  }
+  });
 };
 
 export const transitionIssue = async (issueKey, transitionId) => {
-  try {
-    const response = await axios.post(`${API_BASE_URL}/issues/${issueKey}/transitions`, { transitionId });
-    return response.data;
-  } catch (error) {
-    console.error('Error transitioning issue:', error);
-    throw error;
-  }
+  const response = await request('post', `${API_BASE_URL}/issues/${issueKey}/transitions`, { data: { transitionId } });
+  return response.data;
 };
 
 export const fetchAssignableUsers = async (issueKey, query) => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/issues/${issueKey}/assignable`, { 
-      params: { query } 
-    });
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/issues/${issueKey}/assignable`, { params: { query } });
     return response.data;
-  } catch (error) {
-    console.error('Error fetching assignable users:', error);
-    throw error;
-  }
+  });
 };
 
 export const assignIssue = async (issueKey, accountId) => {
-  try {
-    const response = await axios.put(`${API_BASE_URL}/issues/${issueKey}/assignee`, { accountId });
-    return response.data;
-  } catch (error) {
-    console.error('Error assigning issue:', error);
-    throw error;
-  }
+  const response = await request('put', `${API_BASE_URL}/issues/${issueKey}/assignee`, { data: { accountId } });
+  return response.data;
 };
 
 export const uploadAttachment = async (issueKey, file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const { controller, timer } = createSignal(TIMEOUT_MS);
   try {
-    const formData = new FormData();
-    formData.append('file', file);
     const response = await axios.post(`${API_BASE_URL}/issues/${issueKey}/attachments`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { 'Content-Type': 'multipart/form-data' },
+      signal: controller.signal,
     });
     return response.data;
   } catch (error) {
-    console.error('Error uploading attachment:', error);
+    if (error.name === 'AbortError' || error.code === 'ERR_CANCELED') {
+      throw new Error('Request timed out. Please check your connection.');
+    }
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 };
 
 export const fetchProjects = async () => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/projects`);
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/projects`);
     return response.data;
-  } catch (error) {
-    console.error('Error fetching projects:', error);
-    throw error;
-  }
+  });
 };
 
 export const fetchIssueTypes = async (projectKey) => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/projects/${projectKey}/issuetypes`);
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/projects/${projectKey}/issuetypes`);
     return response.data;
-  } catch (error) {
-    console.error('Error fetching issue types:', error);
-    throw error;
-  }
+  });
 };
 
 export const createIssue = async (issueData) => {
-  try {
-    const response = await axios.post(`${API_BASE_URL}/issues`, issueData);
-    return response.data;
-  } catch (error) {
-    console.error('Error creating issue:', error.error);
-    throw error;
-  }
+  const response = await request('post', `${API_BASE_URL}/issues`, { data: issueData });
+  return response.data;
 };
 
 export const updateIssue = async (issueKey, fields) => {
-  try {
-    const response = await axios.put(`${API_BASE_URL}/issues/${issueKey}`, { fields });
-    return response.data;
-  } catch (error) {
-    console.error('Error updating issue:', error.error);
-    throw error;
-  }
+  const response = await request('put', `${API_BASE_URL}/issues/${issueKey}`, { data: { fields } });
+  return response.data;
 };
 
 export const fetchProjectVersions = async (projectKey) => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/projects/${projectKey}/versions`);
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/projects/${projectKey}/versions`);
     return response.data;
-  } catch (error) {
-    console.error('Error fetching project versions:', error.error);
-    throw error;
-  }
+  });
 };
 
 export const searchLabels = async (query) => {
-  try {
-    const response = await axios.get(`${API_BASE_URL}/issues/labels/search`, {
-      params: { query }
-    });
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/issues/labels/search`, { params: { query } });
     return response.data;
-  } catch (error) {
-    console.error('Error searching labels:', error.error);
-    throw error;
-  }
+  });
 };

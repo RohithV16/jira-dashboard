@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, AlertCircle, Loader2 } from 'lucide-react';
 import { fetchIssueTypes, createIssue } from '../services/api';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
-export default function CreateIssueModal({ isOpen, onClose, onCreated, projects, projectsLoading, addToast }) {
+export default React.memo(function CreateIssueModal({ isOpen, onClose, onCreated, projects, projectsLoading, addToast }) {
   const [issueTypes, setIssueTypes] = useState([]);
   const [createData, setCreateData] = useState({
     projectKey: '',
@@ -166,4 +166,4 @@ export default function CreateIssueModal({ isOpen, onClose, onCreated, projects,
       </div>
     </div>
   );
-}
+});
