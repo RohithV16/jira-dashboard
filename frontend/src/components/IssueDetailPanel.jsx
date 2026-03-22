@@ -1,3 +1,5 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X, Loader2, AlertCircle, Link2, Paperclip, Calendar, Package,
   PlusCircle
@@ -32,6 +34,90 @@ const handleNavigation = (key, mode, onSubtaskClick) => {
     onSubtaskClick(key);
   }
 };
+
+function AssigneeDropdown({ assigneeSearch, setAssigneeSearch, assignableUsers, setTargetAccountId }) {
+  const inputRef = useRef(null);
+  const [dropdownPos, setDropdownPos] = useState(null);
+
+  useEffect(() => {
+    if (assigneeSearch.trim() && inputRef.current) {
+      const rect = inputRef.current.getBoundingClientRect();
+      setDropdownPos({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+      });
+    } else {
+      setDropdownPos(null);
+    }
+  }, [assigneeSearch, assignableUsers]);
+
+  useEffect(() => {
+    if (!dropdownPos) return;
+    const updatePosition = () => {
+      if (inputRef.current) {
+        const rect = inputRef.current.getBoundingClientRect();
+        setDropdownPos({
+          top: rect.bottom + 4,
+          left: rect.left,
+          width: rect.width,
+        });
+      }
+    };
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [dropdownPos]);
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="text"
+        className="text-input"
+        placeholder="Change assignee..."
+        value={assigneeSearch}
+        onChange={(e) => setAssigneeSearch(e.target.value)}
+        aria-label="Search for assignee"
+      />
+      {dropdownPos && assigneeSearch.trim() && createPortal(
+        <div
+          className="assignee-suggestions-dropdown"
+          style={{
+            position: 'fixed',
+            top: dropdownPos.top,
+            left: dropdownPos.left,
+            width: dropdownPos.width,
+          }}
+        >
+          {assignableUsers
+            .filter(u => (u.displayName || '').toLowerCase().includes(assigneeSearch.toLowerCase()))
+            .slice(0, 10)
+            .map(u => (
+              <div
+                key={u.accountId}
+                className="assignee-suggestion-item"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setTargetAccountId(u.accountId);
+                  setAssigneeSearch(u.displayName);
+                }}
+              >
+                <span className="avatar small">
+                  {getInitials(u.displayName)}
+                </span>
+                <span className="user-name">{u.displayName}</span>
+              </div>
+            ))}
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
 
 export default function IssueDetailPanel({
   mode,
@@ -335,36 +421,12 @@ export default function IssueDetailPanel({
                     <span className="unassigned-text">Unassigned</span>
                   );
                 })()}
-                <input
-                  type="text"
-                  className="text-input"
-                  placeholder="Change assignee..."
-                  value={assigneeSearch}
-                  onChange={(e) => setAssigneeSearch(e.target.value)}
-                  aria-label="Search for assignee"
+                <AssigneeDropdown
+                  assigneeSearch={assigneeSearch}
+                  setAssigneeSearch={setAssigneeSearch}
+                  assignableUsers={assignableUsers}
+                  setTargetAccountId={setTargetAccountId}
                 />
-                {assigneeSearch.trim() && (
-                  <div className="assignee-suggestions-dropdown">
-                    {assignableUsers
-                      .filter(u => u.displayName.toLowerCase().includes(assigneeSearch.toLowerCase()))
-                      .slice(0, 10)
-                      .map(u => (
-                        <div
-                          key={u.accountId}
-                          className="assignee-suggestion-item"
-                          onClick={() => {
-                            setTargetAccountId(u.accountId);
-                            setAssigneeSearch(u.displayName);
-                          }}
-                        >
-                          <span className="avatar small">
-                            {getInitials(u.displayName)}
-                          </span>
-                          <span className="user-name">{u.displayName}</span>
-                        </div>
-                      ))}
-                  </div>
-                )}
                 {targetAccountId && (
                   <div className="assignee-actions">
                     <button

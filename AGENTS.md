@@ -8,7 +8,8 @@ jira-dashboard/
 ├── backend/              # Express API (CommonJS), port 5000
 │   ├── index.js          # Entry point
 │   ├── routes/           # API route handlers
-│   └── service/          # Jira API integration (axios + node-cache)
+│   ├── service/          # Jira API integration (axios + node-cache)
+│   └── jest.config.js    # Jest configuration
 └── frontend/             # React app (ES modules + Vite), port 5173
     ├── src/
     │   ├── App.jsx           # Main component (~400 lines)
@@ -29,17 +30,43 @@ jira-dashboard/
 
 ## Commands
 
+### Development
 ```bash
-# Root - runs both servers
-npm start
+npm start                  # Run both backend (port 5000) and frontend (port 5173)
+cd frontend && npm run dev # Frontend dev server only
+cd backend && npm start    # Backend server only
+```
 
-# Frontend
-cd frontend && npm run dev        # Dev server (port 5173)
-cd frontend && npm run build      # Production build
-cd frontend && npm run preview    # Preview build
+### Build & Production
+```bash
+npm run build              # Build frontend for production
+cd frontend && npm run build
+cd frontend && npm run preview  # Preview production build
+```
 
-# Backend
-cd backend && npm start           # Start server (port 5000)
+### Testing
+
+**Root (runs both workspaces):**
+```bash
+npm test                   # Run all tests (backend + frontend)
+```
+
+**Backend (Jest):**
+```bash
+cd backend && npm test                           # Run all tests with watch mode
+cd backend && npm test -- --coverage             # With coverage report
+cd backend && npm test -- --testPathPattern=auth # Run specific test file
+cd backend && npm test -- --testNamePattern=user # Run tests matching name
+cd backend && npm test -- --testPathPattern=routes/auth.test.js --watchAll=false # Single file, no watch
+```
+
+**Frontend (Vitest):**
+```bash
+cd frontend && npm test                          # Run all tests with watch mode
+cd frontend && npm run test:run                  # Run all tests once (CI mode)
+cd frontend && npm test -- src/services/api.test.js # Run specific file
+cd frontend && npm test -- --grep "should render"   # Run tests matching pattern
+cd frontend && npm test -- --coverage            # With coverage
 ```
 
 ## Environment Setup

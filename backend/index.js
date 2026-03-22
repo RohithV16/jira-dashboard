@@ -2,8 +2,20 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const rateLimit = require('express-rate-limit');
+const path = require('path');
+const os = require('os');
+const fs = require('fs');
 
 dotenv.config();
+
+// Load config from ~/.jira-dashboard-config.json if env vars are not set
+const CONFIG_PATH = path.join(os.homedir(), '.jira-dashboard-config.json');
+if (fs.existsSync(CONFIG_PATH)) {
+    const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+    if (!process.env.JIRA_BASE_URL && config.JIRA_BASE_URL) process.env.JIRA_BASE_URL = config.JIRA_BASE_URL;
+    if (!process.env.JIRA_EMAIL && config.JIRA_EMAIL) process.env.JIRA_EMAIL = config.JIRA_EMAIL;
+    if (!process.env.JIRA_PAT && config.JIRA_PAT) process.env.JIRA_PAT = config.JIRA_PAT;
+}
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -27,8 +39,6 @@ const projectsRoute = require('./routes/projects');
 
 app.use('/api/issues', issuesRoute);
 app.use('/api/projects', projectsRoute);
-
-const path = require('path');
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

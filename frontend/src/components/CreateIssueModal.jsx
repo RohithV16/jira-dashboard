@@ -6,7 +6,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js';
 export default React.memo(function CreateIssueModal({ isOpen, onClose, onCreated, projects, projectsLoading, addToast }) {
   const [issueTypes, setIssueTypes] = useState([]);
   const [createData, setCreateData] = useState({
-    projectKey: '',
+    projectKey: 'ADW',
     summary: '',
     description: '',
     issueType: '',

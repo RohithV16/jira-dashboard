@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, Search, X, AlertCircle, Loader2, Activity, Circle, Clock, CheckCircle2, XCircle, Archive, Sun, Moon } from 'lucide-react';
+import { Plus, Search, X, AlertCircle, Loader2, Activity, CheckCircle2, XCircle, Archive, Sun, Moon } from 'lucide-react';
 import { getIssues, fetchProjects } from './services/api';
 import IssueTable from './components/IssueTable';
 import IssueDrawer from './components/IssueDrawer';
@@ -12,8 +12,6 @@ import './index.css';
 
 const STATUS_CHIPS = [
   { value: '', label: 'Active', icon: Activity },
-  { value: 'To Do', label: 'To Do', icon: Circle },
-  { value: 'In Progress', label: 'In Progress', icon: Clock },
   { value: 'Done', label: 'Done', icon: CheckCircle2 },
   { value: 'Cancelled', label: 'Cancelled', icon: XCircle },
   { value: 'Closed', label: 'Closed', icon: Archive },
@@ -353,17 +351,20 @@ function App() {
               )}
             </div>
           </div>
-          <div className="filter-chips">
-            {STATUS_CHIPS.map(chip => (
-              <button
-                key={chip.value}
-                className={`filter-chip${statusFilter === chip.value ? ' active' : ''}`}
-                onClick={() => handleStatusFilterChange(chip.value)}
-              >
-                {chip.icon && <chip.icon size={14} />}
-                {chip.label}
-              </button>
-            ))}
+          <div className="input-group filter-chips-group">
+            <label className="input-label">Status</label>
+            <div className="filter-chips">
+              {STATUS_CHIPS.map(chip => (
+                <button
+                  key={chip.value}
+                  className={`filter-chip${statusFilter === chip.value ? ' active' : ''}`}
+                  onClick={() => handleStatusFilterChange(chip.value)}
+                >
+                  {chip.icon && <chip.icon size={14} />}
+                  {chip.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

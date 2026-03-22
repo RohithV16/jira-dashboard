@@ -441,6 +441,14 @@ body {
   font-size: 0.9rem;
 }
 
+.filter-chips-group {
+  min-width: auto;
+}
+
+.filter-chips-group .filter-chips {
+  margin-bottom: 0;
+}
+
 .filter-chips {
   display: flex;
   gap: 0.5rem;
@@ -1163,6 +1171,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  position: relative;
 }
 
 .assignee-sidebar .user-info {
@@ -1188,19 +1197,14 @@ body {
 }
 
 .assignee-suggestions-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
+  position: fixed;
   background: var(--surface);
   border: 1px solid var(--primary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   max-height: 200px;
   overflow-y: auto;
-  z-index: 1010;
-  margin-top: 4px;
-  animation: slideInDown 0.15s ease-out;
+  z-index: 10000;
 }
 
 @keyframes slideInDown {
