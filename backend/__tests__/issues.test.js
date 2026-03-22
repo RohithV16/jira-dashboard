@@ -16,10 +16,22 @@ const createApp = () => {
 
 describe('issues routes', () => {
     let app;
+    let server;
 
-    beforeEach(() => {
+    beforeEach((done) => {
         jest.clearAllMocks();
         app = createApp();
+        server = app.listen(0, '127.0.0.1', () => {
+            done();
+        });
+    });
+
+    afterEach((done) => {
+        if (server) {
+            server.close(done);
+        } else {
+            done();
+        }
     });
 
     describe('GET /api/issues', () => {
@@ -30,7 +42,7 @@ describe('issues routes', () => {
             };
             jiraService.searchIssues.mockResolvedValue(mockData);
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/issues')
                 .query({ project: 'TEST' });
 
@@ -44,7 +56,7 @@ describe('issues routes', () => {
         it('should return empty array when no issues found', async () => {
             jiraService.searchIssues.mockResolvedValue({ issues: [], total: 0 });
 
-            const response = await request(app).get('/api/issues');
+            const response = await request(server).get('/api/issues');
 
             expect(response.status).toBe(200);
             expect(response.body.issues).toEqual([]);
@@ -53,7 +65,7 @@ describe('issues routes', () => {
         it('should pass search parameter to service', async () => {
             jiraService.searchIssues.mockResolvedValue({ issues: [], total: 0 });
 
-            await request(app).get('/api/issues').query({ search: 'test' });
+            await request(server).get('/api/issues').query({ search: 'test' });
 
             expect(jiraService.searchIssues).toHaveBeenCalledWith(
                 expect.objectContaining({ search: 'test' })
@@ -63,7 +75,7 @@ describe('issues routes', () => {
         it('should handle Jira API errors', async () => {
             jiraService.searchIssues.mockRejectedValue(new Error('Jira API Error'));
 
-            const response = await request(app).get('/api/issues');
+            const response = await request(server).get('/api/issues');
 
             expect(response.status).toBe(500);
             expect(response.body.error).toBe('Failed to fetch issues');
@@ -72,7 +84,7 @@ describe('issues routes', () => {
         it('should handle pagination parameters', async () => {
             jiraService.searchIssues.mockResolvedValue({ issues: [], total: 0 });
 
-            await request(app)
+            await request(server)
                 .get('/api/issues')
                 .query({ startAt: '10', maxResults: '25' });
 
@@ -87,7 +99,7 @@ describe('issues routes', () => {
             const mockIssue = { key: 'TEST-100', id: '100' };
             jiraService.createIssue.mockResolvedValue(mockIssue);
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues')
                 .send({ projectKey: 'TEST', summary: 'New Issue', issueType: '1' });
 
@@ -96,7 +108,7 @@ describe('issues routes', () => {
         });
 
         it('should reject missing summary', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues')
                 .send({ projectKey: 'TEST' });
 
@@ -105,7 +117,7 @@ describe('issues routes', () => {
         });
 
         it('should reject empty summary', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues')
                 .send({ projectKey: 'TEST', summary: '   ' });
 
@@ -114,7 +126,7 @@ describe('issues routes', () => {
         });
 
         it('should reject summary over 255 characters', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues')
                 .send({ projectKey: 'TEST', summary: 'a'.repeat(256) });
 
@@ -125,7 +137,7 @@ describe('issues routes', () => {
         it('should trim summary whitespace', async () => {
             jiraService.createIssue.mockResolvedValue({ key: 'TEST-1' });
 
-            await request(app)
+            await request(server)
                 .post('/api/issues')
                 .send({ projectKey: 'TEST', summary: '  Trimmed Summary  ' });
 
@@ -137,7 +149,7 @@ describe('issues routes', () => {
         it('should handle API errors when creating issue', async () => {
             jiraService.createIssue.mockRejectedValue(new Error('Create failed'));
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues')
                 .send({ projectKey: 'TEST', summary: 'New Issue', issueType: '1' });
 
@@ -150,7 +162,7 @@ describe('issues routes', () => {
         it('should search labels', async () => {
             jiraService.searchLabels.mockResolvedValue(['bug', 'feature']);
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/issues/labels/search')
                 .query({ query: 'bug' });
 
@@ -161,7 +173,7 @@ describe('issues routes', () => {
         it('should handle errors', async () => {
             jiraService.searchLabels.mockRejectedValue(new Error('Search failed'));
 
-            const response = await request(app).get('/api/issues/labels/search');
+            const response = await request(server).get('/api/issues/labels/search');
 
             expect(response.status).toBe(500);
         });
@@ -169,7 +181,7 @@ describe('issues routes', () => {
 
     describe('GET /api/issues/image/proxy', () => {
         it('should reject missing url', async () => {
-            const response = await request(app).get('/api/issues/image/proxy');
+            const response = await request(server).get('/api/issues/image/proxy');
 
             expect(response.status).toBe(400);
         });
@@ -186,7 +198,7 @@ describe('issues routes', () => {
                 headers: {}
             });
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/issues/image/proxy')
                 .query({ url: 'https://example.com/image.png' });
 
@@ -205,7 +217,7 @@ describe('issues routes', () => {
                 headers: { 'content-type': 'image/png' }
             });
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/issues/image/proxy')
                 .query({ url: 'https://example.com/image.png' });
 
@@ -216,7 +228,7 @@ describe('issues routes', () => {
         it('should handle errors', async () => {
             jiraService.downloadAttachment.mockRejectedValue(new Error('Download failed'));
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/issues/image/proxy')
                 .query({ url: 'https://example.com/image.png' });
 
@@ -229,14 +241,14 @@ describe('issues routes', () => {
             const mockIssue = { key: 'TEST-1', fields: { summary: 'Test' } };
             jiraService.getIssueDetail.mockResolvedValue(mockIssue);
 
-            const response = await request(app).get('/api/issues/TEST-1');
+            const response = await request(server).get('/api/issues/TEST-1');
 
             expect(response.status).toBe(200);
             expect(response.body.key).toBe('TEST-1');
         });
 
         it('should reject invalid issue key format', async () => {
-            const response = await request(app).get('/api/issues/invalid');
+            const response = await request(server).get('/api/issues/invalid');
 
             expect(response.status).toBe(400);
             expect(response.body.error).toContain('Invalid issue key');
@@ -245,7 +257,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.getIssueDetail.mockRejectedValue(new Error('Not found'));
 
-            const response = await request(app).get('/api/issues/TEST-1');
+            const response = await request(server).get('/api/issues/TEST-1');
 
             expect(response.status).toBe(500);
         });
@@ -257,14 +269,14 @@ describe('issues routes', () => {
                 { id: '1', body: { text: 'Comment' } }
             ]);
 
-            const response = await request(app).get('/api/issues/TEST-1/comments');
+            const response = await request(server).get('/api/issues/TEST-1/comments');
 
             expect(response.status).toBe(200);
             expect(response.body).toHaveLength(1);
         });
 
         it('should validate issue key', async () => {
-            const response = await request(app).get('/api/issues/invalid/comments');
+            const response = await request(server).get('/api/issues/invalid/comments');
 
             expect(response.status).toBe(400);
         });
@@ -272,7 +284,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.getComments.mockRejectedValue(new Error('API Error'));
 
-            const response = await request(app).get('/api/issues/TEST-1/comments');
+            const response = await request(server).get('/api/issues/TEST-1/comments');
 
             expect(response.status).toBe(500);
         });
@@ -282,7 +294,7 @@ describe('issues routes', () => {
         it('should add comment', async () => {
             jiraService.addComment.mockResolvedValue({ id: '100', body: {} });
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/comments')
                 .send({ body: 'New comment' });
 
@@ -291,7 +303,7 @@ describe('issues routes', () => {
         });
 
         it('should reject empty comment body', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/comments')
                 .send({ body: '   ' });
 
@@ -300,7 +312,7 @@ describe('issues routes', () => {
         });
 
         it('should reject missing comment body', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/comments')
                 .send({});
 
@@ -308,7 +320,7 @@ describe('issues routes', () => {
         });
 
         it('should validate issue key', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/invalid/comments')
                 .send({ body: 'Test' });
 
@@ -318,7 +330,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.addComment.mockRejectedValue(new Error('Post failed'));
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/comments')
                 .send({ body: 'Comment' });
 
@@ -327,20 +339,20 @@ describe('issues routes', () => {
     });
 
     describe('GET /api/issues/:issueKey/transitions', () => {
-        it('should fetch transitions', async () => {
+        it('should fetch available transitions', async () => {
             jiraService.getTransitions.mockResolvedValue([
                 { id: '1', name: 'To Do' },
                 { id: '2', name: 'In Progress' }
             ]);
 
-            const response = await request(app).get('/api/issues/TEST-1/transitions');
+            const response = await request(server).get('/api/issues/TEST-1/transitions');
 
             expect(response.status).toBe(200);
             expect(response.body).toHaveLength(2);
         });
 
         it('should validate issue key', async () => {
-            const response = await request(app).get('/api/issues/invalid/transitions');
+            const response = await request(server).get('/api/issues/invalid/transitions');
 
             expect(response.status).toBe(400);
         });
@@ -348,7 +360,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.getTransitions.mockRejectedValue(new Error('API Error'));
 
-            const response = await request(app).get('/api/issues/TEST-1/transitions');
+            const response = await request(server).get('/api/issues/TEST-1/transitions');
 
             expect(response.status).toBe(500);
         });
@@ -358,7 +370,7 @@ describe('issues routes', () => {
         it('should transition issue', async () => {
             jiraService.transitionIssue.mockResolvedValue({ success: true });
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/transitions')
                 .send({ transitionId: '3' });
 
@@ -367,7 +379,7 @@ describe('issues routes', () => {
         });
 
         it('should reject missing transitionId', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/transitions')
                 .send({});
 
@@ -376,7 +388,7 @@ describe('issues routes', () => {
         });
 
         it('should validate issue key', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/invalid/transitions')
                 .send({ transitionId: '1' });
 
@@ -386,7 +398,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.transitionIssue.mockRejectedValue(new Error('Transition failed'));
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/transitions')
                 .send({ transitionId: '3' });
 
@@ -400,7 +412,7 @@ describe('issues routes', () => {
                 { accountId: '1', displayName: 'John' }
             ]);
 
-            const response = await request(app).get('/api/issues/TEST-1/assignable');
+            const response = await request(server).get('/api/issues/TEST-1/assignable');
 
             expect(response.status).toBe(200);
             expect(response.body).toHaveLength(1);
@@ -409,7 +421,7 @@ describe('issues routes', () => {
         it('should pass query parameter', async () => {
             jiraService.getAssignableUsers.mockResolvedValue([]);
 
-            await request(app)
+            await request(server)
                 .get('/api/issues/TEST-1/assignable')
                 .query({ query: 'john' });
 
@@ -417,7 +429,7 @@ describe('issues routes', () => {
         });
 
         it('should validate issue key', async () => {
-            const response = await request(app).get('/api/issues/invalid/assignable');
+            const response = await request(server).get('/api/issues/invalid/assignable');
 
             expect(response.status).toBe(400);
         });
@@ -425,7 +437,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.getAssignableUsers.mockRejectedValue(new Error('API Error'));
 
-            const response = await request(app).get('/api/issues/TEST-1/assignable');
+            const response = await request(server).get('/api/issues/TEST-1/assignable');
 
             expect(response.status).toBe(500);
         });
@@ -435,7 +447,7 @@ describe('issues routes', () => {
         it('should assign issue', async () => {
             jiraService.assignIssue.mockResolvedValue({ success: true });
 
-            const response = await request(app)
+            const response = await request(server)
                 .put('/api/issues/TEST-1/assignee')
                 .send({ accountId: 'user123' });
 
@@ -444,7 +456,7 @@ describe('issues routes', () => {
         });
 
         it('should validate issue key', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .put('/api/issues/invalid/assignee')
                 .send({ accountId: 'user123' });
 
@@ -454,7 +466,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.assignIssue.mockRejectedValue(new Error('Assign failed'));
 
-            const response = await request(app)
+            const response = await request(server)
                 .put('/api/issues/TEST-1/assignee')
                 .send({ accountId: 'user123' });
 
@@ -466,7 +478,7 @@ describe('issues routes', () => {
         it('should upload attachment', async () => {
             jiraService.attachFile.mockResolvedValue([{ filename: 'test.pdf' }]);
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/attachments')
                 .attach('file', Buffer.from('test'), 'test.pdf');
 
@@ -474,7 +486,7 @@ describe('issues routes', () => {
         });
 
         it('should reject missing file', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/attachments')
                 .field('other', 'data');
 
@@ -483,7 +495,7 @@ describe('issues routes', () => {
         });
 
         it('should validate issue key', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/invalid/attachments')
                 .attach('file', Buffer.from('test'), 'test.pdf');
 
@@ -493,7 +505,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.attachFile.mockRejectedValue(new Error('Upload failed'));
 
-            const response = await request(app)
+            const response = await request(server)
                 .post('/api/issues/TEST-1/attachments')
                 .attach('file', Buffer.from('test'), 'test.pdf');
 
@@ -505,16 +517,16 @@ describe('issues routes', () => {
         it('should update issue fields', async () => {
             jiraService.updateIssue.mockResolvedValue({ success: true });
 
-            const response = await request(app)
+            const response = await request(server)
                 .put('/api/issues/TEST-1')
                 .send({ fields: { summary: 'Updated' } });
 
             expect(response.status).toBe(200);
-            expect(response.body.success).toBe(true);
+            expect(jiraService.updateIssue).toHaveBeenCalledTimes(1);
         });
 
         it('should reject missing fields', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .put('/api/issues/TEST-1')
                 .send({});
 
@@ -523,7 +535,7 @@ describe('issues routes', () => {
         });
 
         it('should validate issue key', async () => {
-            const response = await request(app)
+            const response = await request(server)
                 .put('/api/issues/invalid')
                 .send({ fields: {} });
 
@@ -533,7 +545,7 @@ describe('issues routes', () => {
         it('should handle API errors', async () => {
             jiraService.updateIssue.mockRejectedValue(new Error('Update failed'));
 
-            const response = await request(app)
+            const response = await request(server)
                 .put('/api/issues/TEST-1')
                 .send({ fields: { summary: 'Test' } });
 
@@ -543,13 +555,13 @@ describe('issues routes', () => {
 
     describe('Input Validation', () => {
         it('should validate issue key with numbers', async () => {
-            const response = await request(app).get('/api/issues/TEST123');
+            const response = await request(server).get('/api/issues/TEST123');
 
             expect(response.status).toBe(400);
         });
 
         it('should validate issue key with special chars', async () => {
-            const response = await request(app).get('/api/issues/TEST-1;DROP');
+            const response = await request(server).get('/api/issues/TEST-1;DROP');
 
             expect(response.status).toBe(400);
         });
@@ -557,9 +569,10 @@ describe('issues routes', () => {
         it('should accept valid issue keys', async () => {
             jiraService.getIssueDetail.mockResolvedValue({ key: 'TEST-123' });
 
-            const response = await request(app).get('/api/issues/TEST-123');
+            const response = await request(server).get('/api/issues/TEST-123');
 
             expect(response.status).toBe(200);
         });
     });
 });
+

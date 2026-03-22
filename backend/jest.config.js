@@ -6,6 +6,8 @@ module.exports = {
     'routes/**/*.js'
   ],
   coverageDirectory: 'coverage',
+  modulePathIgnorePatterns: ['<rootDir>/node_modules', '<rootDir>/../node_modules'],
   verbose: true,
-  testTimeout: 10000
+  testTimeout: 10000,
+  cache: false
 };

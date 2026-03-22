@@ -14,7 +14,9 @@ vi.mock('../../services/api', () => ({
   uploadAttachment: vi.fn(),
   fetchProjectVersions: vi.fn(),
   updateIssue: vi.fn(),
-  searchLabels: vi.fn()
+  searchLabels: vi.fn(),
+  getCurrentUser: vi.fn(),
+  editComment: vi.fn()
 }));
 
 const mockIssueDetail = {
@@ -55,6 +57,7 @@ describe('useIssueDrawer', () => {
     api.fetchTransitions.mockResolvedValue(mockTransitions);
     api.fetchAssignableUsers.mockResolvedValue(mockUsers);
     api.fetchProjectVersions.mockResolvedValue([]);
+    api.getCurrentUser.mockResolvedValue({ accountId: 'current-user', displayName: 'Current User' });
   });
 
   afterEach(() => {

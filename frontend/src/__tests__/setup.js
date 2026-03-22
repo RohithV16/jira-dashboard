@@ -45,7 +45,18 @@ vi.mock('lucide-react', () => {
     Calendar: createIconMock('calendar-icon'),
     Package: createIconMock('package-icon'),
     PlusCircle: createIconMock('plus-icon'),
+    Plus: createIconMock('plus-icon'),
+    Search: createIconMock('search-icon'),
+    Activity: createIconMock('activity-icon'),
+    CheckCircle2: createIconMock('check-icon'),
+    XCircle: createIconMock('x-circle-icon'),
+    Archive: createIconMock('archive-icon'),
+    Sun: createIconMock('sun-icon'),
+    Moon: createIconMock('moon-icon'),
+    Keyboard: createIconMock('keyboard-icon'),
+    Download: createIconMock('download-icon'),
   };
+
   
   return {
     ...icons,

@@ -14,10 +14,22 @@ const createApp = () => {
 
 describe('projects routes', () => {
     let app;
+    let server;
 
-    beforeEach(() => {
+    beforeEach((done) => {
         jest.clearAllMocks();
         app = createApp();
+        server = app.listen(0, '127.0.0.1', () => {
+            done();
+        });
+    });
+
+    afterEach((done) => {
+        if (server) {
+            server.close(done);
+        } else {
+            done();
+        }
     });
 
     describe('GET /api/projects', () => {
@@ -28,7 +40,7 @@ describe('projects routes', () => {
             ];
             jiraService.getProjects.mockResolvedValue(mockProjects);
 
-            const response = await request(app).get('/api/projects');
+            const response = await request(server).get('/api/projects');
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockProjects);
@@ -38,7 +50,7 @@ describe('projects routes', () => {
         it('should return empty array when no projects', async () => {
             jiraService.getProjects.mockResolvedValue([]);
 
-            const response = await request(app).get('/api/projects');
+            const response = await request(server).get('/api/projects');
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual([]);
@@ -49,7 +61,7 @@ describe('projects routes', () => {
                 new Error('Jira API Error: 403 - Forbidden')
             );
 
-            const response = await request(app).get('/api/projects');
+            const response = await request(server).get('/api/projects');
 
             expect(response.status).toBe(500);
             expect(response.body.error).toBe('Failed to fetch projects');
@@ -61,7 +73,7 @@ describe('projects routes', () => {
                 new Error('connect ECONNREFUSED')
             );
 
-            const response = await request(app).get('/api/projects');
+            const response = await request(server).get('/api/projects');
 
             expect(response.status).toBe(500);
             expect(response.body.details).toContain('ECONNREFUSED');
@@ -72,7 +84,7 @@ describe('projects routes', () => {
                 new Error('Jira API Error: 401 - Unauthorized')
             );
 
-            const response = await request(app).get('/api/projects');
+            const response = await request(server).get('/api/projects');
 
             expect(response.status).toBe(500);
             expect(response.body.error).toBe('Failed to fetch projects');
@@ -88,7 +100,7 @@ describe('projects routes', () => {
             ];
             jiraService.getIssueTypes.mockResolvedValue(mockTypes);
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/projects/TEST/issuetypes');
 
             expect(response.status).toBe(200);
@@ -108,7 +120,7 @@ describe('projects routes', () => {
             ];
             jiraService.getIssueTypes.mockResolvedValue(mockTypes);
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/projects/PROJ/issuetypes');
 
             expect(response.status).toBe(200);
@@ -121,7 +133,7 @@ describe('projects routes', () => {
                 new Error('Project not found')
             );
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/projects/INVALID/issuetypes');
 
             expect(response.status).toBe(500);
@@ -131,7 +143,7 @@ describe('projects routes', () => {
         it('should pass project key to service', async () => {
             jiraService.getIssueTypes.mockResolvedValue([]);
 
-            await request(app).get('/api/projects/MYPROJ/issuetypes');
+            await request(server).get('/api/projects/MYPROJ/issuetypes');
 
             expect(jiraService.getIssueTypes).toHaveBeenCalledWith('MYPROJ');
         });
@@ -146,7 +158,7 @@ describe('projects routes', () => {
             ];
             jiraService.getProjectVersions.mockResolvedValue(mockVersions);
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/projects/TEST/versions');
 
             expect(response.status).toBe(200);
@@ -157,7 +169,7 @@ describe('projects routes', () => {
         it('should return empty array when no versions', async () => {
             jiraService.getProjectVersions.mockResolvedValue([]);
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/projects/EMPTY/versions');
 
             expect(response.status).toBe(200);
@@ -176,7 +188,7 @@ describe('projects routes', () => {
             ];
             jiraService.getProjectVersions.mockResolvedValue(mockVersions);
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/projects/TEST/versions');
 
             expect(response.body[0].releaseDate).toBe('2024-01-15');
@@ -187,7 +199,7 @@ describe('projects routes', () => {
                 new Error('Version API unavailable')
             );
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/projects/TEST/versions');
 
             expect(response.status).toBe(500);
@@ -197,7 +209,7 @@ describe('projects routes', () => {
         it('should pass project key to service', async () => {
             jiraService.getProjectVersions.mockResolvedValue([]);
 
-            await request(app).get('/api/projects/PROJ/versions');
+            await request(server).get('/api/projects/PROJ/versions');
 
             expect(jiraService.getProjectVersions).toHaveBeenCalledWith('PROJ');
         });
@@ -207,7 +219,7 @@ describe('projects routes', () => {
         it('should handle special characters in project key', async () => {
             jiraService.getIssueTypes.mockResolvedValue([]);
 
-            const response = await request(app)
+            const response = await request(server)
                 .get('/api/projects/TEST%2DPROJ/issuetypes');
 
             expect(response.status).toBe(200);
@@ -216,7 +228,7 @@ describe('projects routes', () => {
         it('should handle numeric project keys', async () => {
             jiraService.getProjectVersions.mockResolvedValue([]);
 
-            const response = await request(app).get('/api/projects/12345/versions');
+            const response = await request(server).get('/api/projects/12345/versions');
             expect(response.status).toBe(200);
         });
     });
@@ -227,7 +239,7 @@ describe('projects routes', () => {
             timeoutError.code = 'ETIMEDOUT';
             jiraService.getProjects.mockRejectedValue(timeoutError);
 
-            const response = await request(app).get('/api/projects');
+            const response = await request(server).get('/api/projects');
 
             expect(response.status).toBe(500);
             expect(response.body.error).toBe('Failed to fetch projects');
@@ -238,7 +250,7 @@ describe('projects routes', () => {
             connError.code = 'ECONNREFUSED';
             jiraService.getProjects.mockRejectedValue(connError);
 
-            const response = await request(app).get('/api/projects');
+            const response = await request(server).get('/api/projects');
 
             expect(response.status).toBe(500);
             expect(response.body.details).toContain('ECONNREFUSED');
@@ -247,10 +259,11 @@ describe('projects routes', () => {
         it('should return proper error structure', async () => {
             jiraService.getProjects.mockRejectedValue(new Error('Test error'));
 
-            const response = await request(app).get('/api/projects');
+            const response = await request(server).get('/api/projects');
 
             expect(response.body).toHaveProperty('error');
             expect(response.body).toHaveProperty('details');
         });
     });
 });
+

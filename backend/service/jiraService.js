@@ -135,12 +135,16 @@ const searchIssues = async (params) => {
 const adfToText = (node) => {
     if (!node) return '';
     if (node.type === 'text') return node.text || '';
+    if (node.type === 'hardBreak') return '\n';
     if (Array.isArray(node.content)) {
-        const joined = node.content.map(adfToText).join(node.type === 'paragraph' ? '\n' : '');
+        // Join content nodes. Text nodes within blocks should be contiguous.
+        // Paragraphs themselves should have a trailing newline.
+        const joined = node.content.map(adfToText).join('');
         return node.type === 'paragraph' ? joined + '\n' : joined;
     }
     return '';
 };
+
 
 const getIssueDetail = async (issueKey) => {
     try {
@@ -397,7 +401,9 @@ const getAssignableUsers = async (issueKey, query) => {
         const users = response.data || [];
         
         // Cache for 24 hours as requested
-        cache.set(cacheKey, users, 86400);
+        // Cache for 24 hours (86400 seconds)
+        cache.set(cacheKey, response.data, 86400);
+
         return users;
     } catch (error) {
         console.error(`Error fetching assignable users for ${issueKey}:`, error.message);
