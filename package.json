@@ -1,20 +1,28 @@
 {
   "name": "jira-pat",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Jira Dashboard",
   "author": "Rohith",
   "workspaces": [
     "backend",
     "frontend"
   ],
+  "files": [
+    "backend",
+    "frontend/dist",
+    "bin",
+    "package.json",
+    "README.md"
+  ],
   "scripts": {
-    "start": "npm run build && node backend/index.js",
+    "start": "node backend/index.js",
     "build": "npm run build --workspace frontend",
     "test": "npm run test --workspace backend && npm run test:run --workspace frontend"
   },
   "bin": {
     "jira": "./bin/jira.js",
-    "jira-config": "./bin/jira.js"
+    "jira-config": "./bin/jira.js",
+    "jira-update": "./bin/jira.js"
   },
   "dependencies": {
     "axios": "^1.13.6",
