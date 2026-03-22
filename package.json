@@ -3,13 +3,14 @@
   "version": "1.0.4",
   "description": "Jira Dashboard",
   "author": "Rohith",
+  "license": "ISC",
   "workspaces": [
     "backend",
     "frontend"
   ],
   "files": [
     "backend",
-    "frontend",
+    "frontend/dist",
     "bin",
     "package.json",
     "README.md"
@@ -20,6 +21,7 @@
     "test": "npm run test --workspace backend && npm run test:run --workspace frontend"
   },
   "bin": {
+    "jira-pat": "./bin/jira.js",
     "jira": "./bin/jira.js",
     "jira-config": "./bin/jira.js",
     "jira-update": "./bin/jira.js"
