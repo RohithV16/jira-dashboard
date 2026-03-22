@@ -1,6 +1,6 @@
 {
   "name": "jira-pat",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Jira Dashboard",
   "author": "Rohith",
   "workspaces": [
@@ -9,7 +9,7 @@
   ],
   "files": [
     "backend",
-    "frontend/dist",
+    "frontend",
     "bin",
     "package.json",
     "README.md"

@@ -46,18 +46,28 @@ app.get('/api/health', (req, res) => {
 });
 
 // Serve frontend static files
-const frontendDist = path.join(__dirname, '../frontend/dist');
+const frontendDist = path.resolve(__dirname, '..', 'frontend', 'dist');
+console.log('--- Static Assets Setup ---');
+console.log('Searching for frontend at:', frontendDist);
+
 if (require('fs').existsSync(frontendDist)) {
-    console.log('Serving frontend from:', frontendDist);
+    console.log('✅ Frontend dist found. Serving static files.');
     app.use(express.static(frontendDist));
     
-    // Catch-all for SPA: If no other route matches (and it's not an API call), serve index.html
     app.use((req, res, next) => {
         if (!req.path.startsWith('/api') && req.method === 'GET') {
-            return res.sendFile(path.join(frontendDist, 'index.html'));
+            const indexPath = path.resolve(frontendDist, 'index.html');
+            if (require('fs').existsSync(indexPath)) {
+                return res.sendFile(indexPath);
+            } else {
+                console.error('❌ Error: index.html not found even though dist exists!');
+                return res.status(404).send('Dashboard files missing (index.html)');
+            }
         }
         next();
     });
+} else {
+    console.warn('⚠️ Warning: frontend/dist directory NOT found at ' + frontendDist);
 }
 
 app.listen(PORT, () => {

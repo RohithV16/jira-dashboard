@@ -1,55 +1,99 @@
 # Jira Dashboard
 
-A fast, lightweight, and modern Jira Dashboard built with React, Vite, and Node.js. It avoids CORS and proxy issues by connecting directly to the Jira Cloud API using Basic Authentication within a dedicated Express backend.
-
-## Features
-
-1.  **Direct Jira Cloud Integration**: Connects to the Jira REST API securely via an Express backend.
-2.  **CLI Configuration**: Easy setup with the built-in `jira` CLI tool.
-3.  **Dynamic Filtering**: Filter by project, status, or keyword.
-4.  **Interactive Issue View**: 
-    - Full issue details in a side drawer or standalone page.
-    - Rich text rendering (Markdown/ADF to HTML).
-    - Proxying of Jira-hosted images and attachments.
-    - Status transitions and user assignment.
-    - File uploads directly to Jira tickets.
-5.  **Subtasks & Linked Issues**: Visualize and navigate between related tickets.
-6.  **Backend Caching**: 60-second in-memory caching for performance and API rate-limiting compliance.
-7.  **Fully Tested**: Comprehensive unit and integration tests for both frontend and backend.
-8.  **Error Handling**: Robust error boundaries and toast notifications for a smooth experience.
+A simple dashboard to view and manage your Jira tickets without opening Jira itself.
 
 ---
 
-## Getting Started
+## What You Need Before Starting
 
-### Prerequisites
+### 1. Node.js
+This app runs on your computer using Node.js. 
 
-- Node.js (v18 or higher recommended)
-- An Atlassian account with a Jira Cloud instance
-- A Jira API Token ([Get one here](https://id.atlassian.com/manage-profile/security/api-tokens))
+**How to check if you have it:**
+- Open Terminal (Mac) or Command Prompt (Windows)
+- Type: `node --version`
+- If it shows a number like `v18.x.x` or higher, you're good
 
-### Installation & Setup
+**If you don't have it:**
+- Download from [nodejs.org](https://nodejs.org) (choose the LTS version)
+- Install it like any other program
+- Restart your Terminal after installing
 
-1.  **Download & Install**:
-    ```bash
-    git clone https://github.com/yourusername/jira-dashboard.git
-    cd jira-dashboard
-    npm install
-    ```
+### 2. A Jira API Token
+This is a password that lets the dashboard connect to your Jira account safely.
 
-2.  **Configure your Account**:
-    Run the setup tool to connect your Jira account:
-    ```bash
-    npm link # Optional: allows you to just type 'jira'
-    jira config
-    ```
-    Follow the prompts to enter your **Jira URL**, **Email**, and **API Token**.
+**To get one:**
+1. Go to [https://id.atlassian.com/manage-profile/security/api-tokens](https://id.atlassian.com/manage-profile/security/api-tokens)
+2. Click **"Create API token"**
+3. Give it a name like "Jira Dashboard"
+4. Click **"Create"**
+5. **Copy the token** and save it somewhere safe (you'll need it soon)
 
-3.  **Launch the App**:
-    ```bash
-    npm start
-    ```
-    Your browser should automatically open to `http://localhost:5000`.
+### 3. Your Jira Website URL
+The full web address you use to access Jira, for example:
+- `https://mycompany.atlassian.net`
+- `https://jira.mycompany.com`
+
+---
+
+## Step-by-Step Installation
+
+### Step 1: Download the App
+Open Terminal and run these commands:
+
+```bash
+git clone https://github.com/yourusername/jira-dashboard.git
+cd jira-dashboard
+```
+
+### Step 2: Install the App
+```bash
+npm install
+```
+*This will take a minute or two. It's normal to see some warnings.*
+
+### Step 3: Connect Your Jira Account
+Run this command:
+```bash
+npm link
+```
+
+Then start the setup:
+```bash
+jira config
+```
+
+**Enter the following when prompted:**
+- **Jira URL**: Your Jira website (e.g., `https://mycompany.atlassian.net`)
+- **Email**: The email address you use to log into Jira
+- **API Token**: The token you created earlier
+
+*Your credentials are saved locally and never shared.*
+
+### Step 4: Start the Dashboard
+```bash
+npm start
+```
+
+After a few seconds, your browser should open automatically to the dashboard. If it doesn't, open your browser and go to:
+```
+http://localhost:5173
+```
+
+---
+
+## Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| "Command not found" | Make sure you ran `npm install` first |
+| "Cannot connect to Jira" | Double-check your Jira URL, email, and API token |
+| "Port already in use" | Close other apps using ports 5000 or 5173 |
+| App won't open | Try manually going to `http://localhost:5173` in your browser |
+
+---
+
+## Using the Dashboard (User Guide)
 
 ---
 
