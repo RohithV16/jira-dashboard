@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { 
-  fetchIssueDetail, fetchComments, postComment, fetchTransitions, 
+  fetchIssueDetail, fetchComments, postComment, editComment, fetchTransitions, 
   transitionIssue, fetchAssignableUsers, assignIssue, 
-  uploadAttachment, fetchProjectVersions, updateIssue, searchLabels 
+  uploadAttachment, fetchProjectVersions, updateIssue, searchLabels,
+  getCurrentUser
 } from '../services/api';
 
 export function useIssueDrawer(issueKey, addToast, refetch) {
@@ -32,6 +33,10 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
   const [optimisticStatus, setOptimisticStatus] = useState(null);
   const [isAssigningOptimistic, setIsAssigningOptimistic] = useState(false);
   const [optimisticAssignee, setOptimisticAssignee] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editingCommentText, setEditingCommentText] = useState('');
+  const [isEditingComment, setIsEditingComment] = useState(false);
 
   useEffect(() => {
     if (!issueKey) return;
@@ -123,6 +128,48 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
       setIsPostingComment(false);
     }
   }, [newCommentText, issueKey, addToast]);
+
+  const startEditComment = useCallback((commentId, currentText) => {
+    setEditingCommentId(commentId);
+    setEditingCommentText(currentText);
+  }, []);
+
+  const cancelEditComment = useCallback(() => {
+    setEditingCommentId(null);
+    setEditingCommentText('');
+    setIsEditingComment(false);
+  }, []);
+
+  const saveEditComment = useCallback(async () => {
+    if (!editingCommentId || !editingCommentText.trim() || !issueKey) return;
+    setIsEditingComment(true);
+    try {
+      console.log('Saving edited comment:', editingCommentId);
+      const updatedComment = await editComment(issueKey, editingCommentId, editingCommentText);
+      setComments(prev => prev.map(c => c.id === editingCommentId ? updatedComment : c));
+      setEditingCommentId(null);
+      setEditingCommentText('');
+      addToast('Comment updated', 'success');
+    } catch (err) {
+      console.error('Save comment failed:', err);
+      addToast(`Error updating comment: ${err.message}`, 'error');
+    } finally {
+      setIsEditingComment(false);
+    }
+  }, [editingCommentId, editingCommentText, issueKey, addToast]);
+
+  useEffect(() => {
+    console.log('Fetching frontend current user...');
+    getCurrentUser()
+      .then(user => {
+        console.log('Frontend current user set:', user?.displayName, user?.accountId);
+        setCurrentUser(user);
+      })
+      .catch((err) => {
+        console.error('Frontend current user fetch failed:', err);
+        setCurrentUser(null);
+      });
+  }, []);
 
   const handleAssignUser = useCallback(async (accountId, displayName) => {
     if (!accountId || !issueKey) return;
@@ -288,6 +335,14 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
     handleUpdateVersion,
     handleAddLabel,
     handleRemoveLabel,
-    handleUpdateStatus
+    handleUpdateStatus,
+    currentUser,
+    editingCommentId,
+    editingCommentText,
+    setEditingCommentText,
+    isEditingComment,
+    startEditComment,
+    cancelEditComment,
+    saveEditComment
   };
 }

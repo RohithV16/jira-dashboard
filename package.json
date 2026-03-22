@@ -8,7 +8,7 @@
     "frontend"
   ],
   "scripts": {
-    "start": "node backend/index.js",
+    "start": "npm run build && node backend/index.js",
     "build": "npm run build --workspace frontend",
     "test": "npm run test --workspace backend && npm run test:run --workspace frontend"
   },

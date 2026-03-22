@@ -46,7 +46,15 @@ export default React.memo(function IssueDrawer({
   handleAddLabel,
   handleRemoveLabel,
   handleUpdateStatus,
-  onSubtaskClick
+  onSubtaskClick,
+  currentUser,
+  editingCommentId,
+  editingCommentText,
+  setEditingCommentText,
+  isEditingComment,
+  startEditComment,
+  cancelEditComment,
+  saveEditComment
 }) {
   const drawerRef = useRef(null);
   useFocusTrap(drawerRef, isExpanded);
@@ -147,6 +155,14 @@ export default React.memo(function IssueDrawer({
             handleRemoveLabel={handleRemoveLabel}
             handleUpdateStatus={handleUpdateStatus}
             onSubtaskClick={onSubtaskClick}
+            currentUser={currentUser}
+            editingCommentId={editingCommentId}
+            editingCommentText={editingCommentText}
+            setEditingCommentText={setEditingCommentText}
+            isEditingComment={isEditingComment}
+            startEditComment={startEditComment}
+            cancelEditComment={cancelEditComment}
+            saveEditComment={saveEditComment}
           />
         </div>
       </div>

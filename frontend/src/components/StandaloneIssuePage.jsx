@@ -44,7 +44,15 @@ export default function StandaloneIssuePage() {
     handleUpdateVersion,
     handleAddLabel,
     handleRemoveLabel,
-    handleUpdateStatus
+    handleUpdateStatus,
+    currentUser,
+    editingCommentId,
+    editingCommentText,
+    setEditingCommentText,
+    isEditingComment,
+    startEditComment,
+    cancelEditComment,
+    saveEditComment
   } = useIssueDrawer(issueKey, addToast);
 
   useEffect(() => {
@@ -168,6 +176,14 @@ export default function StandaloneIssuePage() {
             handleAddLabel={handleAddLabel}
             handleRemoveLabel={handleRemoveLabel}
             handleUpdateStatus={handleUpdateStatus}
+            currentUser={currentUser}
+            editingCommentId={editingCommentId}
+            editingCommentText={editingCommentText}
+            setEditingCommentText={setEditingCommentText}
+            isEditingComment={isEditingComment}
+            startEditComment={startEditComment}
+            cancelEditComment={cancelEditComment}
+            saveEditComment={saveEditComment}
           />
         </div>
       </div>

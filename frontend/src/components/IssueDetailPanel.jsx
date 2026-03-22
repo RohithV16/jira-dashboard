@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, Loader2, AlertCircle, Link2, Paperclip, Calendar, Package,
-  PlusCircle
+  PlusCircle, Pencil, Save, XCircle
 } from 'lucide-react';
 import { sanitizeHtml } from '../utils/sanitize.js';
 import {
@@ -159,7 +159,15 @@ export default function IssueDetailPanel({
   handleAddLabel,
   handleRemoveLabel,
   handleUpdateStatus,
-  onSubtaskClick
+  onSubtaskClick,
+  currentUser,
+  editingCommentId,
+  editingCommentText,
+  setEditingCommentText,
+  isEditingComment,
+  startEditComment,
+  cancelEditComment,
+  saveEditComment
 }) {
   return (
     <>
@@ -338,24 +346,81 @@ export default function IssueDetailPanel({
                 </div>
               ) : (
                 <div className="comments-list">
-                  {[...comments].reverse().map(comment => (
-                    <div key={comment.id} className="comment-item">
-                      <div className="comment-header">
-                        <span className="avatar">
-                          {getInitials(comment.author?.displayName || 'Unknown')}
-                        </span>
-                        <span className="comment-author">{comment.author?.displayName || 'Unknown'}</span>
-                        <span className="comment-date">{new Date(comment.created).toLocaleString()}</span>
-                      </div>
-                      <div className="comment-body">
-                        {comment.renderedHtml ? (
-                          <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(comment.renderedHtml) }} />
+                  {[...comments].reverse().map(comment => {
+                    const isOwnComment = currentUser && (
+                      (comment.author?.accountId && comment.author?.accountId === currentUser.accountId) ||
+                      (comment.author?.displayName && currentUser.displayName && comment.author?.displayName === currentUser.displayName)
+                    );
+                    const isEditing = editingCommentId === comment.id;
+                    
+                    return (
+                      <div key={comment.id} className={`comment-item ${isOwnComment ? 'own' : ''}`}>
+                        <div className="comment-header">
+                          <span className="avatar">
+                            {getInitials(comment.author?.displayName || 'Unknown')}
+                          </span>
+                          <span className="comment-author">{comment.author?.displayName || 'Unknown'}</span>
+                          <span className="comment-date">{new Date(comment.created).toLocaleString()}</span>
+                          {isOwnComment && !isEditing && (
+                            <button
+                              className="comment-action-btn"
+                              onClick={() => startEditComment(comment.id, comment.bodyText || '')}
+                              aria-label="Edit comment"
+                              title="Edit comment"
+                            >
+                              <Pencil size={16} />
+                            </button>
+                          )}
+                        </div>
+                        {isEditing ? (
+                          <div className="comment-edit-form">
+                            <textarea
+                              className="comment-box"
+                              value={editingCommentText}
+                              onChange={(e) => setEditingCommentText(e.target.value)}
+                              autoFocus
+                              aria-label="Edit comment"
+                            />
+                            <div className="comment-edit-actions">
+                              <button
+                                className="btn-primary btn-sm"
+                                onClick={saveEditComment}
+                                disabled={!editingCommentText.trim() || isEditingComment}
+                              >
+                                {isEditingComment ? (
+                                  <>
+                                    <Loader2 size={14} className="spinner" />
+                                    Saving...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Save size={14} />
+                                    Save
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                className="btn-secondary btn-sm"
+                                onClick={cancelEditComment}
+                                disabled={isEditingComment}
+                              >
+                                <XCircle size={14} />
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
                         ) : (
-                          comment.bodyText || <i>Empty comment</i>
+                          <div className="comment-body">
+                            {comment.renderedHtml ? (
+                              <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(comment.renderedHtml) }} />
+                            ) : (
+                              comment.bodyText || <i>Empty comment</i>
+                            )}
+                          </div>
                         )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

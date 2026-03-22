@@ -149,6 +149,34 @@ router.post('/:issueKey/comments', mutationLimiter, async (req, res) => {
     }
 });
 
+// PUT /api/issues/:issueKey/comments/:commentId
+router.put('/:issueKey/comments/:commentId', mutationLimiter, async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
+    try {
+        const { body } = req.body;
+        if (!body || !body.trim()) {
+            return res.status(400).json({ error: 'Comment body cannot be empty' });
+        }
+        
+        const comment = await jiraService.editComment(req.params.issueKey, req.params.commentId, body);
+        res.json(comment);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to edit comment', details: error.message });
+    }
+});
+
+// GET /api/users/me
+router.get('/users/me', async (req, res) => {
+    try {
+        const user = await jiraService.getCurrentUser();
+        res.json(user);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch current user', details: error.message });
+    }
+});
+
 // GET /api/issues/:issueKey/transitions
 router.get('/:issueKey/transitions', async (req, res) => {
     const error = validateIssueKey(req.params.issueKey);

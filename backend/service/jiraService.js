@@ -112,7 +112,7 @@ const searchIssues = async (params) => {
                 jql,
                 startAt: parseInt(startAt, 10),
                 maxResults: parseInt(maxResults, 10),
-                fields: `summary,status,assignee,priority,created,${SEVERITY_FIELD}`
+                fields: `summary,status,assignee,priority,issuetype,created,${SEVERITY_FIELD}`
             }
         });
 
@@ -247,7 +247,8 @@ const getComments = async (issueKey) => {
         return comments.map(c => {
             if (c.renderedBody) {
                 c.renderedHtml = proxyHtmlImages(c.renderedBody);
-            } else if (c.body) {
+            }
+            if (c.body) {
                 c.bodyText = adfToText(c.body).trim();
             } else {
                 c.bodyText = '';
@@ -293,6 +294,60 @@ const addComment = async (issueKey, text) => {
         return comment;
     } catch (error) {
         console.error(`Error adding comment to ${issueKey}:`, error.message);
+        throw error;
+    }
+};
+
+const editComment = async (issueKey, commentId, text) => {
+    try {
+        const client = getJiraClient();
+        console.log(`Editing comment ${commentId} on ${issueKey}...`);
+        const adfBody = {
+            version: 1,
+            type: "doc",
+            content: [
+                {
+                    type: "paragraph",
+                    content: [
+                        {
+                            type: "text",
+                            text: text
+                        }
+                    ]
+                }
+            ]
+        };
+
+        const response = await client.put(`/rest/api/3/issue/${issueKey}/comment/${commentId}`, {
+            body: adfBody
+        });
+        
+        const comment = response.data;
+        if (comment.body) {
+            comment.bodyText = adfToText(comment.body).trim();
+        }
+        invalidateIssueCache(issueKey);
+        return comment;
+    } catch (error) {
+        console.error(`Error editing comment ${commentId} on ${issueKey}:`, error.message);
+        throw error;
+    }
+};
+
+const getCurrentUser = async () => {
+    try {
+        const client = getJiraClient();
+        console.log('Fetching current user info from Jira...');
+        const response = await client.get('/rest/api/3/myself');
+        const user = {
+            accountId: response.data.accountId,
+            displayName: response.data.displayName,
+            email: response.data.emailAddress
+        };
+        console.log('Current user loaded:', user.displayName, '(', user.accountId, ')');
+        return user;
+    } catch (error) {
+        console.error('Error fetching current user:', error.message);
         throw error;
     }
 };
@@ -510,6 +565,8 @@ module.exports = {
     getIssueDetail,
     getComments,
     addComment,
+    editComment,
+    getCurrentUser,
     getTransitions,
     transitionIssue,
     getAssignableUsers,

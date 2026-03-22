@@ -71,6 +71,16 @@ export const postComment = async (issueKey, body) => {
   return response.data;
 };
 
+export const editComment = async (issueKey, commentId, body) => {
+  const response = await request('put', `${API_BASE_URL}/issues/${issueKey}/comments/${commentId}`, { data: { body } });
+  return response.data;
+};
+
+export const getCurrentUser = async () => {
+  const response = await request('get', `${API_BASE_URL}/issues/users/me`);
+  return response.data;
+};
+
 export const fetchTransitions = async (issueKey) => {
   return withRetry(async () => {
     const response = await request('get', `${API_BASE_URL}/issues/${issueKey}/transitions`);

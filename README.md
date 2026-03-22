@@ -2,25 +2,115 @@
 
 A fast, lightweight, and modern Jira Dashboard built with React, Vite, and Node.js. It avoids CORS and proxy issues by connecting directly to the Jira Cloud API using Basic Authentication within a dedicated Express backend.
 
-## Features Currently Supported
+## Features
 
-1. **Direct Jira Cloud Integration**: Uses your Atlassian Email and API Token securely to fetch real-time Jira data.
-2. **"My Assigned Issues" View**: By default, the API automatically fetches tickets currently assigned to you (`currentUser()`).
-3. **Dynamic Filtering**:
-   - Filter by **Project Key** (e.g. `ABC`)
-   - Search by **Summary / Text** content
-   - Filter by **Ticket Status** (To Do, In Progress, Done, Closed)
-4. **Interactive Side Drawer**: Click an issue row to load real-time deep-dive details.
-   - **Rich Media & Comments**: Renders descriptions and comments with inline images seamlessly proxied securely from Jira.
-   - **Subtasks & Linked Issues**: Visual hierarchy mapping of attached Jira issues, enabling clickable exploration.
-   - **Issue Transitions**: Update ticket stages (e.g., "To Do" -> "In Progress") directly within the app.
-   - **Ticket Assignment**: Searchable user dropdown directly mapped to your active Jira user directory.
-   - **File Attachments**: One-click upload functionality for files mapped directly onto tickets.
-5. **Create New Issues**: Global "+" action triggering dynamic Issue schemas directly synced from Jira projects.
-6. **Fast, Modern UI**: Refactored with `lucide-react` icons, toast notifications, and animated skeleton loaders.
-7. **Keyboard Navigation**: Press `/` to focus search, `Enter` to open an issue, and `Esc` to close modals.
-8. **Backend Caching & Proxying**: 60-second in-memory caching via `node-cache` bypassing CORS/Auth blocks.
-9. **Single Command Start**: Run both the React frontend and Node backend simultaneously using `npm start`.
+1.  **Direct Jira Cloud Integration**: Connects to the Jira REST API securely via an Express backend.
+2.  **CLI Configuration**: Easy setup with the built-in `jira` CLI tool.
+3.  **Dynamic Filtering**: Filter by project, status, or keyword.
+4.  **Interactive Issue View**: 
+    - Full issue details in a side drawer or standalone page.
+    - Rich text rendering (Markdown/ADF to HTML).
+    - Proxying of Jira-hosted images and attachments.
+    - Status transitions and user assignment.
+    - File uploads directly to Jira tickets.
+5.  **Subtasks & Linked Issues**: Visualize and navigate between related tickets.
+6.  **Backend Caching**: 60-second in-memory caching for performance and API rate-limiting compliance.
+7.  **Fully Tested**: Comprehensive unit and integration tests for both frontend and backend.
+8.  **Error Handling**: Robust error boundaries and toast notifications for a smooth experience.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js (v18 or higher recommended)
+- An Atlassian account with a Jira Cloud instance
+- A Jira API Token ([Get one here](https://id.atlassian.com/manage-profile/security/api-tokens))
+
+### Installation & Setup
+
+1.  **Download & Install**:
+    ```bash
+    git clone https://github.com/yourusername/jira-dashboard.git
+    cd jira-dashboard
+    npm install
+    ```
+
+2.  **Configure your Account**:
+    Run the setup tool to connect your Jira account:
+    ```bash
+    npm link # Optional: allows you to just type 'jira'
+    jira config
+    ```
+    Follow the prompts to enter your **Jira URL**, **Email**, and **API Token**.
+
+3.  **Launch the App**:
+    ```bash
+    npm start
+    ```
+    Your browser should automatically open to `http://localhost:5000`.
+
+---
+
+## Using the Dashboard (User Guide)
+
+Once the dashboard is open, here is how you can manage your work:
+
+### 1. Finding Your Work
+*   **Default View**: When you log in, you will see all issues currently assigned to you.
+*   **Search**: Use the search bar at the top to find specific tickets by typing their title or description. (Tip: Press `/` to jump to search).
+*   **Filters**: Use the **Project** and **Status** dropdowns to narrow down your list (e.g., only show "In Progress" tasks for project "ABC").
+
+### 2. Viewing and Updating Issues
+*   **Open Details**: Click on any row in the table. A side panel will slide out with the full description and comments.
+*   **Change Status**: Inside the panel, click the status button (like "To Do") to move the ticket to a new stage (like "Done").
+*   **Reassign**: Click the user's name or avatar to search for and assign the ticket to someone else.
+*   **Add Attachments**: Drag and drop files directly onto the "Upload" area in the side panel to add them to the Jira ticket.
+
+### 3. Creating New Issues
+*   Click the blue **+** button in the top right corner.
+*   Select the **Project** and **Issue Type** (e.g., Task, Bug).
+*   Enter a **Summary** and click **Create**. The ticket is instantly added to your Jira instance.
+
+---
+
+## Development (Technical)
+
+### Running the Backend (API)
+```bash
+cd backend
+npm start
+```
+The API runs on `http://localhost:5000`.
+
+### Running the Frontend (Vite)
+```bash
+cd frontend
+npm run dev
+```
+The frontend runs on `http://localhost:5173` (proxies `/api` to port 5000).
+
+---
+
+## Testing
+
+### Run All Tests
+```bash
+npm test
+```
+
+### Backend Tests
+```bash
+cd backend
+npm test
+```
+
+### Frontend Tests
+```bash
+cd frontend
+npm test
+```
 
 ---
 
@@ -28,37 +118,21 @@ A fast, lightweight, and modern Jira Dashboard built with React, Vite, and Node.
 
 ```
 jira-dashboard/
-├── package.json          # Root configuration for concurrently running both servers
-├── README.md             # This file
-│
+├── bin/                  # CLI setup and start scripts
 ├── backend/              # Node.js + Express API Layer
-│   ├── .env              # Secrets (JIRA_BASE_URL, JIRA_EMAIL, JIRA_PAT)
-│   ├── index.js          # Main Express server and configuration
-│   ├── package.json      # Backend dependencies (express, axios, cors)
-│   ├── routes/
-│   │   └── issues.js     # Route logic for /api/issues
-│   └── service/
-│       └── jiraService.js# Jira REST API communication & JQL construction
+│   ├── routes/           # API Endpoints (Issues, Projects)
+│   ├── service/          # Jira API integration logic
+│   └── __tests__/        # Backend test suite
 │
 └── frontend/             # React + Vite UI
-    ├── package.json      # Frontend dependencies (react, lucide-react)
-    ├── vite.config.js    # Vite configuration
-    ├── index.html        # App entry HTML
-    └── src/
-        ├── main.jsx      # React DOM entry point
-        ├── App.jsx       # Main Dashboard View and Filters
-        ├── index.css     # Clean, modern UI Styling
-        └── services/
-            └── api.js    # Axios client connecting to backend /api/issues
+    ├── src/
+    │   ├── components/   # React components (Table, Drawer, Modals)
+    │   ├── hooks/        # Custom React hooks (Data fetching, UI state)
+    │   └── __tests__/    # Frontend test suite
 ```
 
 ---
 
-## How To Run
+## License
 
-1. Open `/backend/.env` and ensure your `JIRA_BASE_URL`, `JIRA_EMAIL`, and `JIRA_PAT` (Atlassian API Token) are filled in.
-2. Run the application from the root directory:
-```bash
-npm start
-```
-3. Open your browser to `http://localhost:5173`.
+ISC

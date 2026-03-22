@@ -6,12 +6,14 @@ import {
 export const SEVERITY_FIELD = 'customfield_10260';
 
 export const getIssueTypeIcon = (type) => {
-  if (!type) return <FileText size={16} />;
+  if (!type) return <FileText size={16} color="var(--text-muted)" />;
   const name = type.toLowerCase();
-  if (name.includes('bug')) return <Bug size={16} />;
-  if (name.includes('story') || name.includes('epic')) return <Layers size={16} />;
-  if (name.includes('task')) return <ClipboardList size={16} />;
-  return <FileText size={16} />;
+  if (name.includes('bug')) return <Bug size={16} color="#e63946" />;
+  if (name.includes('story')) return <Layers size={16} color="#2a9d8f" />;
+  if (name.includes('epic')) return <Layers size={16} color="#9d4edd" />;
+  if (name.includes('task') && !name.includes('sub')) return <ClipboardList size={16} color="#457b9d" />;
+  if (name.includes('sub')) return <ClipboardList size={14} color="#a8dadc" />;
+  return <FileText size={16} color="#457b9d" />;
 };
 
 export const getStatusClass = (status) => {

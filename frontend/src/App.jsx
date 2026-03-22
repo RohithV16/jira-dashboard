@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, Search, X, AlertCircle, Loader2, Activity, CheckCircle2, XCircle, Archive, Sun, Moon } from 'lucide-react';
+import { Plus, Search, X, AlertCircle, Loader2, Activity, CheckCircle2, XCircle, Archive, Sun, Moon, Keyboard } from 'lucide-react';
 import { getIssues, fetchProjects } from './services/api';
 import IssueTable from './components/IssueTable';
 import IssueDrawer from './components/IssueDrawer';
@@ -24,6 +24,7 @@ function App() {
   const [projectKey] = useState('ADW');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize] = useState(25);
   const [totalIssues, setTotalIssues] = useState(0);
@@ -34,6 +35,7 @@ function App() {
   const [isDrawerExpanded, setIsDrawerExpanded] = useState(false);
   const [isStandaloneView, setIsStandaloneView] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
 
   const [searchSuggestions, setSearchSuggestions] = useState([]);
@@ -94,7 +96,15 @@ function App() {
     handleUpdateVersion,
     handleAddLabel,
     handleRemoveLabel,
-    handleUpdateStatus
+    handleUpdateStatus,
+    currentUser,
+    editingCommentId,
+    editingCommentText,
+    setEditingCommentText,
+    isEditingComment,
+    startEditComment,
+    cancelEditComment,
+    saveEditComment
   } = useIssueDrawer(selectedIssueKey, addToast, refetchIssues);
 
   useEffect(() => {
@@ -184,7 +194,9 @@ function App() {
         document.querySelector('.text-input')?.focus();
       }
       if (e.key === 'Escape') {
-        if (showSuggestions) {
+        if (showShortcuts) {
+          setShowShortcuts(false);
+        } else if (showSuggestions) {
           setShowSuggestions(false);
           setSelectedSuggestionIndex(-1);
         } else if (selectedIssueKey) {
@@ -193,10 +205,26 @@ function App() {
           setShowCreateModal(false);
         }
       }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        const searchInput = document.querySelector('.text-input');
+        if (searchInput) {
+          searchInput.focus();
+          searchInput.select();
+        }
+      }
+      if (e.key === 'n' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setShowCreateModal(true);
+      }
+      if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        setShowShortcuts(prev => !prev);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIssueKey, showCreateModal, showSuggestions]);
+  }, [selectedIssueKey, showCreateModal, showSuggestions, showShortcuts]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -240,6 +268,54 @@ function App() {
     setStatusFilter(prev => prev === value ? '' : value);
   }, []);
 
+  const exportToCSV = useCallback(() => {
+    const headers = ['Key', 'Summary', 'Status', 'Assignee', 'Severity'];
+    const rows = issues.map(issue => [
+      issue.key,
+      issue.fields.summary,
+      issue.fields.status?.name || '',
+      issue.fields.assignee?.displayName || 'Unassigned',
+      issue.fields.priority?.name || ''
+    ]);
+    
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `issues-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }, [issues]);
+
+  const issueTypeCounts = issues.reduce((acc, issue) => {
+    const rawType = issue.fields.issuetype?.name || 'Other';
+    acc[rawType] = (acc[rawType] || 0) + 1;
+    return acc;
+  }, {});
+
+  const sortedUniqueTypes = Object.entries(issueTypeCounts)
+    .filter(([_, count]) => count > 0)
+    .sort(([a], [b]) => {
+      const typePriority = { 'bug': 0, 'story': 1, 'enhancement': 1, 'task': 2 };
+      const aLow = a.toLowerCase();
+      const bLow = b.toLowerCase();
+      const aPriority = typePriority[Object.keys(typePriority).find(k => aLow.includes(k))] ?? 99;
+      const bPriority = typePriority[Object.keys(typePriority).find(k => bLow.includes(k))] ?? 99;
+      if (aPriority !== bPriority) return aPriority - bPriority;
+      return a.localeCompare(b);
+    })
+    .map(([type]) => type);
+
+  const filteredIssues = issues.filter(issue => {
+    if (!typeFilter) return true;
+    return issue.fields.issuetype?.name === typeFilter;
+  });
+
   if (isStandaloneView) {
     return <StandaloneIssuePage />;
   }
@@ -256,6 +332,14 @@ function App() {
             title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
           >
             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
+          <button
+            className="theme-toggle"
+            onClick={() => setShowShortcuts(prev => !prev)}
+            aria-label="Show keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+          >
+            <Keyboard size={18} />
           </button>
           <button className="btn-primary" onClick={() => setShowCreateModal(true)} aria-label="Create new issue">
             <Plus size={18} />
@@ -352,6 +436,20 @@ function App() {
             </div>
           </div>
           <div className="input-group filter-chips-group">
+            <label className="input-label">Type</label>
+            <div className="filter-chips">
+              {sortedUniqueTypes.map(type => (
+                <button
+                  key={type}
+                  className={`filter-chip ${typeFilter === type ? 'active' : ''}`}
+                  onClick={() => setTypeFilter(typeFilter === type ? '' : type)}
+                >
+                  {type} ({issueTypeCounts[type]})
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="input-group filter-chips-group">
             <label className="input-label">Status</label>
             <div className="filter-chips">
               {STATUS_CHIPS.map(chip => (
@@ -377,13 +475,14 @@ function App() {
       )}
 
       <IssueTable 
-        issues={issues} 
+        issues={filteredIssues} 
         loading={loading} 
         onRowClick={openDrawer}
         currentPage={currentPage}
         pageSize={pageSize}
-        total={totalIssues}
+        total={filteredIssues.length || 0}
         onPageChange={setCurrentPage}
+        onExportCSV={exportToCSV}
       />
 
       {selectedIssueKey && (
@@ -428,6 +527,14 @@ function App() {
           handleRemoveLabel={handleRemoveLabel}
           handleUpdateStatus={handleUpdateStatus}
           onSubtaskClick={handleSubtaskClick}
+          currentUser={currentUser}
+          editingCommentId={editingCommentId}
+          editingCommentText={editingCommentText}
+          setEditingCommentText={setEditingCommentText}
+          isEditingComment={isEditingComment}
+          startEditComment={startEditComment}
+          cancelEditComment={cancelEditComment}
+          saveEditComment={saveEditComment}
         />
       )}
 
@@ -441,6 +548,49 @@ function App() {
       />
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
+
+      {showShortcuts && (
+        <div className="shortcuts-overlay" onClick={() => setShowShortcuts(false)}>
+          <div className="shortcuts-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="shortcuts-header">
+              <h3>Keyboard Shortcuts</h3>
+              <button
+                className="shortcuts-close"
+                onClick={() => setShowShortcuts(false)}
+                aria-label="Close shortcuts"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="shortcuts-list">
+              <div className="shortcut-item">
+                <kbd>Ctrl</kbd> + <kbd>K</kbd>
+                <span>Jump to issue</span>
+              </div>
+              <div className="shortcut-item">
+                <kbd>/</kbd>
+                <span>Focus search</span>
+              </div>
+              <div className="shortcut-item">
+                <kbd>N</kbd>
+                <span>New issue</span>
+              </div>
+              <div className="shortcut-item">
+                <kbd>Esc</kbd>
+                <span>Close drawer</span>
+              </div>
+              <div className="shortcut-item">
+                <kbd>Ctrl</kbd> + <kbd>↵</kbd>
+                <span>Submit comment</span>
+              </div>
+              <div className="shortcut-item">
+                <kbd>?</kbd>
+                <span>Show shortcuts</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
