@@ -1,7 +1,8 @@
 {
   "name": "jira-pat",
-  "version": "1.0.0",
-  "description": "Professional Jira Dashboard CLI tool",
+  "version": "1.0.1",
+  "description": "Jira Dashboard",
+  "author": "Rohith",
   "workspaces": [
     "backend",
     "frontend"
