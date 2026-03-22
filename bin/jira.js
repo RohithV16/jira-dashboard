@@ -73,8 +73,8 @@ async function start() {
     }
 
     setTimeout(() => {
-        console.log('\x1b[32m%s\x1b[0m', '🌐 Opening browser at http://localhost:5173...');
-        openBrowser('http://localhost:5173');
+        console.log('\x1b[32m%s\x1b[0m', '🌐 Opening browser at http://localhost:5000...');
+        openBrowser('http://localhost:5000');
     }, 5000);
 
     const cleanup = () => { 

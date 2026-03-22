@@ -1,4 +1,5 @@
-import React, { Inbox } from 'react';
+import React from 'react';
+import { Inbox } from 'lucide-react';
 import { getIssueTypeIcon, getStatusClass, getSeverityIcon, formatSeverity, getInitials, SEVERITY_FIELD } from '../utils/issueHelpers.jsx';
 
 function LoadingSkeleton() {

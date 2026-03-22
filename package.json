@@ -7,11 +7,23 @@
     "frontend"
   ],
   "scripts": {
-    "start": "concurrently \"npm run start --workspace backend\" \"npm run dev --workspace frontend\""
+    "start": "node backend/index.js",
+    "build": "npm run build --workspace frontend",
+    "test": "npm run test --workspace backend && npm run test:run --workspace frontend"
   },
   "bin": {
     "jira": "./bin/jira.js",
     "jira-config": "./bin/jira.js"
+  },
+  "dependencies": {
+    "axios": "^1.13.6",
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.1",
+    "form-data": "^4.0.5",
+    "multer": "^2.1.1",
+    "node-cache": "^5.1.2"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

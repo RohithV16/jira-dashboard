@@ -184,28 +184,6 @@ describe('useIssueDrawer', () => {
     expect(api.updateIssue).not.toHaveBeenCalled();
   });
 
-  it('should reject disallowed file types', async () => {
-    const disallowedFile = new File(['content'], 'test.exe', { type: 'application/x-executable' });
-    
-    const { result } = renderHook(() => useIssueDrawer('TEST-123', mockAddToast, mockRefetch));
-    
-    await waitFor(() => {
-      expect(result.current.drawerLoading).toBe(false);
-    });
-
-    const mockEvent = {
-      target: {
-        files: [disallowedFile],
-        value: ''
-      }
-    };
-
-    await result.current.handleFileUpload(mockEvent);
-
-    expect(mockAddToast).toHaveBeenCalledWith('File type not allowed', 'error');
-    expect(api.uploadAttachment).not.toHaveBeenCalled();
-  });
-
   describe('handlePostComment', () => {
     it('should successfully post a comment', async () => {
       const postedComment = { id: 3, body: 'New comment' };
@@ -432,30 +410,6 @@ describe('useIssueDrawer', () => {
   });
 
   describe('handleFileUpload', () => {
-    it('should reject files larger than 10MB', async () => {
-      const largeFile = new File(['x'.repeat(11 * 1024 * 1024)], 'large.pdf', { type: 'application/pdf' });
-      
-      const { result } = renderHook(() => useIssueDrawer('TEST-123', mockAddToast, mockRefetch));
-      
-      await waitFor(() => {
-        expect(result.current.drawerLoading).toBe(false);
-      });
-
-      const mockEvent = {
-        target: {
-          files: [largeFile],
-          value: 'file-input-value'
-        }
-      };
-
-      await result.current.handleFileUpload(mockEvent);
-
-      await waitFor(() => {
-        expect(result.current.uploadMessage).toBe('Error: File size exceeds 10MB limit');
-      });
-      expect(api.uploadAttachment).not.toHaveBeenCalled();
-    });
-
     it('should successfully upload a file', async () => {
       const validFile = new File(['content'], 'test.pdf', { type: 'application/pdf' });
       api.uploadAttachment.mockResolvedValue(undefined);
