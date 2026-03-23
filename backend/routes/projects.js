@@ -32,4 +32,15 @@ router.get('/:projectKey/versions', async (req, res) => {
     }
 });
 
+// GET /api/projects/:projectKey/members
+router.get('/:projectKey/members', async (req, res) => {
+    try {
+        const { query } = req.query;
+        const members = await jiraService.getProjectMembers(req.params.projectKey, query);
+        res.json(members);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch project members', details: error.message });
+    }
+});
+
 module.exports = router;

@@ -270,4 +270,38 @@ router.put('/:issueKey', mutationLimiter, async (req, res) => {
     }
 });
 
+// PUT /api/issues/:issueKey/summary
+router.put('/:issueKey/summary', mutationLimiter, async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
+    try {
+        const { summary } = req.body;
+        if (!summary || typeof summary !== 'string') {
+            return res.status(400).json({ error: 'Summary is required' });
+        }
+        if (summary.length > 255) {
+            return res.status(400).json({ error: 'Summary must be under 255 characters' });
+        }
+        await jiraService.updateIssueSummary(req.params.issueKey, summary.trim());
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to update summary', details: error.message });
+    }
+});
+
+// PUT /api/issues/:issueKey/description
+router.put('/:issueKey/description', mutationLimiter, async (req, res) => {
+    const error = validateIssueKey(req.params.issueKey);
+    if (error) return res.status(400).json({ error });
+    
+    try {
+        const { description } = req.body;
+        await jiraService.updateIssueDescription(req.params.issueKey, description || '');
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to update description', details: error.message });
+    }
+});
+
 module.exports = router;

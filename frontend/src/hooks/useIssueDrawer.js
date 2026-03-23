@@ -3,7 +3,7 @@ import {
   fetchIssueDetail, fetchComments, postComment, editComment, fetchTransitions, 
   transitionIssue, fetchAssignableUsers, assignIssue, 
   uploadAttachment, fetchProjectVersions, updateIssue, searchLabels,
-  getCurrentUser
+  getCurrentUser, updateIssueSummary, updateIssueDescription
 } from '../services/api';
 
 export function useIssueDrawer(issueKey, addToast, refetch) {
@@ -37,6 +37,12 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingCommentText, setEditingCommentText] = useState('');
   const [isEditingComment, setIsEditingComment] = useState(false);
+  const [isEditingSummary, setIsEditingSummary] = useState(false);
+  const [editingSummaryText, setEditingSummaryText] = useState('');
+  const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [editingDescriptionText, setEditingDescriptionText] = useState('');
+  const [isUpdatingSummary, setIsUpdatingSummary] = useState(false);
+  const [isUpdatingDescription, setIsUpdatingDescription] = useState(false);
 
   useEffect(() => {
     if (!issueKey) return;
@@ -297,6 +303,62 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
     }
   }, [issueKey, addToast, refetch]);
 
+  const startEditSummary = useCallback(() => {
+    if (!issueDetail?.fields?.summary) return;
+    setEditingSummaryText(issueDetail.fields.summary);
+    setIsEditingSummary(true);
+  }, [issueDetail]);
+
+  const cancelEditSummary = useCallback(() => {
+    setIsEditingSummary(false);
+    setEditingSummaryText('');
+  }, []);
+
+  const saveEditSummary = useCallback(async () => {
+    if (!editingSummaryText.trim() || !issueKey) return;
+    setIsUpdatingSummary(true);
+    try {
+      await updateIssueSummary(issueKey, editingSummaryText);
+      const updatedDetail = await fetchIssueDetail(issueKey);
+      setIssueDetail(updatedDetail);
+      setIsEditingSummary(false);
+      setEditingSummaryText('');
+      addToast('Summary updated', 'success');
+    } catch (err) {
+      addToast(`Error updating summary: ${err.message}`, 'error');
+    } finally {
+      setIsUpdatingSummary(false);
+    }
+  }, [editingSummaryText, issueKey, addToast]);
+
+  const startEditDescription = useCallback(() => {
+    if (!issueDetail?.fields) return;
+    setEditingDescriptionText(issueDetail.fields.descriptionHtml || '');
+    setIsEditingDescription(true);
+  }, [issueDetail]);
+
+  const cancelEditDescription = useCallback(() => {
+    setIsEditingDescription(false);
+    setEditingDescriptionText('');
+  }, []);
+
+  const saveEditDescription = useCallback(async () => {
+    if (!issueKey) return;
+    setIsUpdatingDescription(true);
+    try {
+      await updateIssueDescription(issueKey, editingDescriptionText);
+      const updatedDetail = await fetchIssueDetail(issueKey);
+      setIssueDetail(updatedDetail);
+      setIsEditingDescription(false);
+      setEditingDescriptionText('');
+      addToast('Description updated', 'success');
+    } catch (err) {
+      addToast(`Error updating description: ${err.message}`, 'error');
+    } finally {
+      setIsUpdatingDescription(false);
+    }
+  }, [editingDescriptionText, issueKey, addToast]);
+
   return {
     issueDetail,
     comments,
@@ -343,6 +405,20 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
     isEditingComment,
     startEditComment,
     cancelEditComment,
-    saveEditComment
+    saveEditComment,
+    isEditingSummary,
+    editingSummaryText,
+    setEditingSummaryText,
+    isUpdatingSummary,
+    startEditSummary,
+    cancelEditSummary,
+    saveEditSummary,
+    isEditingDescription,
+    editingDescriptionText,
+    setEditingDescriptionText,
+    isUpdatingDescription,
+    startEditDescription,
+    cancelEditDescription,
+    saveEditDescription
   };
 }

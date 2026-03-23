@@ -55,6 +55,9 @@ vi.mock('lucide-react', () => {
     Moon: createIconMock('moon-icon'),
     Keyboard: createIconMock('keyboard-icon'),
     Download: createIconMock('download-icon'),
+    Pencil: createIconMock('pencil-icon'),
+    Save: createIconMock('save-icon'),
+    User: createIconMock('user-icon'),
   };
 
   

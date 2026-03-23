@@ -149,6 +149,16 @@ export const updateIssue = async (issueKey, fields) => {
   return response.data;
 };
 
+export const updateIssueSummary = async (issueKey, summary) => {
+  const response = await request('put', `${API_BASE_URL}/issues/${issueKey}/summary`, { data: { summary } });
+  return response.data;
+};
+
+export const updateIssueDescription = async (issueKey, description) => {
+  const response = await request('put', `${API_BASE_URL}/issues/${issueKey}/description`, { data: { description } });
+  return response.data;
+};
+
 export const fetchProjectVersions = async (projectKey) => {
   return withRetry(async () => {
     const response = await request('get', `${API_BASE_URL}/projects/${projectKey}/versions`);
@@ -159,6 +169,13 @@ export const fetchProjectVersions = async (projectKey) => {
 export const searchLabels = async (query) => {
   return withRetry(async () => {
     const response = await request('get', `${API_BASE_URL}/issues/labels/search`, { params: { query } });
+    return response.data;
+  });
+};
+
+export const fetchProjectMembers = async (projectKey, query) => {
+  return withRetry(async () => {
+    const response = await request('get', `${API_BASE_URL}/projects/${projectKey}/members`, { params: { query } });
     return response.data;
   });
 };

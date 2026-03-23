@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { 
-  X, Link2, ExternalLink
+  X, Link2, ExternalLink, Pencil, Save, XCircle, Loader2
 } from 'lucide-react';
 import IssueDetailPanel from './IssueDetailPanel';
 import { getIssueTypeIcon } from '../utils/issueHelpers.jsx';
@@ -54,7 +54,21 @@ export default React.memo(function IssueDrawer({
   isEditingComment,
   startEditComment,
   cancelEditComment,
-  saveEditComment
+  saveEditComment,
+  isEditingSummary,
+  editingSummaryText,
+  setEditingSummaryText,
+  isUpdatingSummary,
+  startEditSummary,
+  cancelEditSummary,
+  saveEditSummary,
+  isEditingDescription,
+  editingDescriptionText,
+  setEditingDescriptionText,
+  isUpdatingDescription,
+  startEditDescription,
+  cancelEditDescription,
+  saveEditDescription
 }) {
   const drawerRef = useRef(null);
   useFocusTrap(drawerRef, isExpanded);
@@ -77,7 +91,51 @@ export default React.memo(function IssueDrawer({
             {issueDetail && (
               <h2 id="drawer-title">
                 {getIssueTypeIcon(issueDetail.fields.issuetype?.name)}
-                {issueDetail.fields.summary}
+                {isEditingSummary ? (
+                  <div className="summary-edit-container">
+                    <input
+                      type="text"
+                      className="summary-edit-input"
+                      value={editingSummaryText}
+                      onChange={(e) => setEditingSummaryText(e.target.value)}
+                      disabled={isUpdatingSummary}
+                      autoFocus
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') saveEditSummary();
+                        if (e.key === 'Escape') cancelEditSummary();
+                      }}
+                    />
+                    <div className="summary-edit-actions">
+                      <button
+                        className="btn-icon-success"
+                        onClick={saveEditSummary}
+                        disabled={isUpdatingSummary || !editingSummaryText.trim()}
+                        aria-label="Save summary"
+                      >
+                        {isUpdatingSummary ? <Loader2 size={14} className="spinner" /> : <Save size={14} />}
+                      </button>
+                      <button
+                        className="btn-icon-danger"
+                        onClick={cancelEditSummary}
+                        disabled={isUpdatingSummary}
+                        aria-label="Cancel"
+                      >
+                        <XCircle size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <span className="summary-editable">
+                    {issueDetail.fields.summary}
+                    <button
+                      className="edit-btn"
+                      onClick={startEditSummary}
+                      aria-label="Edit summary"
+                    >
+                      <Pencil size={14} />
+                    </button>
+                  </span>
+                )}
               </h2>
             )}
           </div>
@@ -163,6 +221,20 @@ export default React.memo(function IssueDrawer({
             startEditComment={startEditComment}
             cancelEditComment={cancelEditComment}
             saveEditComment={saveEditComment}
+            isEditingSummary={isEditingSummary}
+            editingSummaryText={editingSummaryText}
+            setEditingSummaryText={setEditingSummaryText}
+            isUpdatingSummary={isUpdatingSummary}
+            startEditSummary={startEditSummary}
+            cancelEditSummary={cancelEditSummary}
+            saveEditSummary={saveEditSummary}
+            isEditingDescription={isEditingDescription}
+            editingDescriptionText={editingDescriptionText}
+            setEditingDescriptionText={setEditingDescriptionText}
+            isUpdatingDescription={isUpdatingDescription}
+            startEditDescription={startEditDescription}
+            cancelEditDescription={cancelEditDescription}
+            saveEditDescription={saveEditDescription}
           />
         </div>
       </div>

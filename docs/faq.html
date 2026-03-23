@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAQ — Jira Dashboard</title>
+  <meta name="description" content="Frequently asked questions and troubleshooting for Jira Dashboard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar" aria-label="Main navigation">
+    <div class="navbar-inner">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Jira Dashboard
+      </a>
+      <ul class="navbar-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="install.html">Install</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="faq.html" class="active">FAQ</a></li>
+      </ul>
+      <div class="navbar-cta">
+        <a href="https://github.com/anomalyco/jira-dashboard" class="btn-github" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          GitHub
+        </a>
+        <button class="hamburger" aria-label="Toggle menu" aria-expanded="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="index.html">Home</a>
+    <a href="install.html">Install</a>
+    <a href="features.html">Features</a>
+    <a href="faq.html" class="active">FAQ</a>
+    <a href="https://github.com/anomalyco/jira-dashboard" target="_blank" rel="noopener">GitHub</a>
+  </div>
+
+  <main class="page">
+
+    <!-- Page Header -->
+    <section class="page-header">
+      <div class="container">
+        <h1>FAQ &amp; Troubleshooting</h1>
+        <p>Answers to common questions and solutions for things that might go wrong.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="faq-list">
+
+          <!-- Installation -->
+          <div class="faq-item open">
+            <button class="faq-question" aria-expanded="true">
+              I got "command not found" when running npx jira-pat
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                This means Node.js isn't installed or isn't in your system PATH. Here's how to fix it:
+                <ol style="margin-top: 8px; padding-left: 20px;">
+                  <li>Go to <a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a> and download the <strong>LTS</strong> version</li>
+                  <li>Install it like any other program (just click Next through the installer)</li>
+                  <li><strong>Important:</strong> Close your Terminal or Command Prompt completely, then open it again</li>
+                  <li>Type <code>node --version</code> to confirm it shows a version number like <code>v18.x.x</code> or higher</li>
+                  <li>Try <code>npx jira-pat config</code> again</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              I got "Cannot connect to Jira" error
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                This usually means one of the three credentials is wrong. Run the config command again:
+                <div class="code-block" style="margin: 12px 0;">
+                  <code><span class="prompt">$ </span>npx jira-pat config</code>
+                </div>
+                Double-check each value:
+                <ul style="margin-top: 8px; padding-left: 20px;">
+                  <li><strong>Jira URL</strong> &mdash; Should be the base URL like <code>https://yourcompany.atlassian.net</code>, not a specific page</li>
+                  <li><strong>Email</strong> &mdash; The exact email you use to log into Jira</li>
+                  <li><strong>API Token</strong> &mdash; The token from <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">Atlassian's API token page</a>. Create a new one if you lost the original.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              I got "Port already in use" error
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                The dashboard uses two ports: <strong>5000</strong> (backend) and <strong>5173</strong> (frontend). If another app is already using either port, you'll see this error.
+                <ul style="margin-top: 8px; padding-left: 20px;">
+                  <li>Check if you already have the dashboard running in another Terminal window</li>
+                  <li>Close any other development servers or apps that might use these ports</li>
+                  <li>Try again &mdash; the error should resolve</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              The browser didn't open automatically
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                No problem! Just open your browser manually and go to:
+                <div class="code-block" style="margin: 12px 0;">
+                  <code>http://localhost:5173</code>
+                </div>
+                If the page doesn't load, make sure the Terminal window where you ran <code>npx jira-pat</code> is still open and doesn't show any errors.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              How do I stop the dashboard?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                Go to the Terminal window where the dashboard is running and press <kbd style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;">Ctrl + C</kbd>. This will stop both the backend and frontend servers. The browser page will stop working until you start it again with <code>npx jira-pat</code>.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              Where are my credentials stored?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                Your Jira credentials are saved in a file on your computer only:
+                <ul style="margin-top: 8px; padding-left: 20px;">
+                  <li><strong>Mac/Linux:</strong> <code>~/.jira-dashboard-config.json</code></li>
+                  <li><strong>Windows:</strong> <code>C:\Users\YourName\.jira-dashboard-config.json</code></li>
+                </ul>
+                <p style="margin-top: 8px;">They are never sent to any server other than Jira's own API. You can delete this file at any time to remove your credentials.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              Do I need to install this globally?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                No! The <code>npx</code> command downloads and runs the latest version each time without installing anything permanently. This means you always get the latest version and there's nothing to uninstall later.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              Does this work with Jira Server / Data Center (not Cloud)?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                The dashboard supports both Jira Cloud and Jira Server / Data Center. For Jira Cloud, you'll use your email and an API token. For Jira Server, you can use a Personal Access Token (PAT) without entering an email.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              Can I use this with multiple Jira accounts?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                Currently, the dashboard stores one set of credentials. To switch accounts, run <code>npx jira-pat config</code> again and enter the different credentials. Your previous credentials will be overwritten.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              Is my data secure?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                Yes. The dashboard runs entirely on your local machine. Your credentials are stored locally, and the app communicates directly with Jira's API &mdash; no third-party servers are involved. The only data that leaves your computer is the API requests to Jira itself.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              How do I update to the latest version?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                Since you're using <code>npx</code>, you automatically get the latest version every time you run <code>npx jira-pat</code>. No manual update needed.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              How do I uninstall?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                There's nothing to uninstall! Since the app runs via <code>npx</code>, there are no files installed on your system. To fully remove everything:
+                <ul style="margin-top: 8px; padding-left: 20px;">
+                  <li>Delete the config file: <code>~/.jira-dashboard-config.json</code></li>
+                  <li>That's it &mdash; no other cleanup needed</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              Can I update just my API token without re-entering everything?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                Yes! Run <code>npx jira-config</code> and if a config file already exists, you'll see a menu:
+                <ol style="margin-top: 8px; padding-left: 20px;">
+                  <li>Update API token only</li>
+                  <li>Update all values (URL, email, and token)</li>
+                  <li>Exit without changes</li>
+                </ol>
+                <p style="margin-top: 8px;">Choose option 1 to quickly rotate your token without re-entering your URL and email.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              Can I edit descriptions with rich text formatting?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                Yes! Click the pencil icon next to the description header to open the rich text editor (powered by TipTap). You can format text with:
+                <ul style="margin-top: 8px; padding-left: 20px;">
+                  <li><strong>Bold</strong> and <em>italic</em> text</li>
+                  <li>Links and images</li>
+                  <li>Headings (H1, H2)</li>
+                  <li>Bullet and numbered lists</li>
+                </ul>
+                <p style="margin-top: 8px;">The editor saves directly to Jira with your formatting preserved.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              What's the difference between the drawer and standalone view?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                The <strong>drawer</strong> is a slide-in side panel that overlays the dashboard &mdash; great for quickly checking issues without losing context. The <strong>standalone view</strong> is a full-page view at <code>#/view/KEY</code> &mdash; useful for sharing links, bookmarking, or working on a single issue in depth. You can switch between them using the expand button in the drawer header or the "Open in new tab" button.
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              The dashboard feels slow when changing status or assigning issues
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-answer">
+              <div class="faq-answer-inner">
+                The dashboard uses <strong>optimistic updates</strong> &mdash; status changes and assignments should appear instantly before the API call finishes. If you see a spinner next to the new value, that's normal (it means the change is being saved to Jira). If the spinner stays for more than a few seconds, check your internet connection or Jira server availability. The change will automatically revert if the API call fails.
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Still need help -->
+        <div style="text-align: center; margin-top: 48px; padding: 32px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+          <h3 style="font-size: 1.25rem; margin-bottom: 8px;">Still need help?</h3>
+          <p style="color: var(--text-secondary); margin-bottom: 20px; max-width: 400px; margin-left: auto; margin-right: auto;">
+            If your question isn't answered here, open an issue on GitHub and we'll help you out.
+          </p>
+          <a href="https://github.com/anomalyco/jira-dashboard/issues" class="btn btn-primary" target="_blank" rel="noopener">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Open an Issue
+          </a>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <span>&copy; 2026 Jira Dashboard. Released under the ISC License.</span>
+        <ul class="footer-links">
+          <li><a href="https://github.com/anomalyco/jira-dashboard" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/anomalyco/jira-dashboard/issues" target="_blank" rel="noopener">Report an Issue</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Install — Jira Dashboard</title>
+  <meta name="description" content="Step-by-step guide to install and set up Jira Dashboard. Works on Mac, Windows, and Linux.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar" aria-label="Main navigation">
+    <div class="navbar-inner">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Jira Dashboard
+      </a>
+      <ul class="navbar-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="install.html" class="active">Install</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+      </ul>
+      <div class="navbar-cta">
+        <a href="https://github.com/anomalyco/jira-dashboard" class="btn-github" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          GitHub
+        </a>
+        <button class="hamburger" aria-label="Toggle menu" aria-expanded="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="index.html">Home</a>
+    <a href="install.html" class="active">Install</a>
+    <a href="features.html">Features</a>
+    <a href="faq.html">FAQ</a>
+    <a href="https://github.com/anomalyco/jira-dashboard" target="_blank" rel="noopener">GitHub</a>
+  </div>
+
+  <main class="page">
+
+    <!-- Page Header -->
+    <section class="page-header">
+      <div class="container">
+        <h1>Installation Guide</h1>
+        <p>Get Jira Dashboard running on your computer in under 5 minutes. No technical experience needed.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+
+        <!-- Prerequisites -->
+        <div class="install-step">
+          <h2><span class="step-badge">0</span> What You Need First</h2>
+          <p>Before installing, make sure you have these three things ready.</p>
+
+          <div class="prereq-grid">
+
+            <!-- Node.js -->
+            <div class="prereq-card">
+              <h3><span class="num">1</span> Node.js</h3>
+              <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 12px;">
+                This is the engine that runs the dashboard behind the scenes. You don't need to learn it &mdash; just install it.
+              </p>
+              <ol>
+                <li>Open <strong>Terminal</strong> (Mac) or <strong>Command Prompt</strong> (Windows)
+                  <ul>
+                    <li>Mac: Press <kbd>Cmd + Space</kbd>, type <em>Terminal</em>, press Enter</li>
+                    <li>Windows: Press <kbd>Win + R</kbd>, type <em>cmd</em>, press Enter</li>
+                  </ul>
+                </li>
+                <li>Type <code>node --version</code> and press Enter</li>
+                <li>If you see <code>v18.0.0</code> or higher, you're good &check;</li>
+              </ol>
+              <div class="callout callout-info" style="margin-top: 12px;">
+                <span class="callout-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </span>
+                <span>Don't have it? Go to <a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a>, click the big <strong>LTS</strong> button, and install it like any other program. Close and reopen Terminal after installing.</span>
+              </div>
+            </div>
+
+            <!-- API Token -->
+            <div class="prereq-card">
+              <h3><span class="num">2</span> Jira API Token</h3>
+              <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 12px;">
+                A special password just for this app. Safer than using your regular Jira password.
+              </p>
+              <ol>
+                <li>Go to the <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">Atlassian API Token page</a></li>
+                <li>Click <strong>"Create API token"</strong></li>
+                <li>Give it a name &mdash; e.g. <em>"Jira Dashboard"</em></li>
+                <li>Click <strong>"Create"</strong>, then <strong>copy the token</strong></li>
+                <li>Paste it somewhere safe &mdash; you'll need it soon and <strong>won't see it again</strong></li>
+              </ol>
+            </div>
+
+            <!-- Jira URL -->
+            <div class="prereq-card">
+              <h3><span class="num">3</span> Your Jira URL</h3>
+              <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 12px;">
+                This is the web address you normally use to get to Jira at work.
+              </p>
+              <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 8px;">It usually looks like one of these:</p>
+              <ul>
+                <li><code>https://yourcompany.atlassian.net</code></li>
+                <li><code>https://jira.yourcompany.com</code></li>
+              </ul>
+              <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 12px;">
+                Open Jira in your browser and copy the URL from the address bar up to the first <code>/</code> after the domain.
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Step 1: Configure -->
+        <div class="install-step">
+          <h2><span class="step-badge">1</span> One-Time Setup</h2>
+          <p>This saves your Jira credentials so the dashboard knows how to connect. You only need to do this once.</p>
+
+          <div class="code-block">
+            <button class="copy-btn">Copy</button>
+            <code><span class="prompt">$ </span>npx jira-pat config</code>
+          </div>
+
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 16px 0 8px; padding-left: 44px;">
+            The app will ask you for three things:
+          </p>
+
+          <div style="padding-left: 44px;">
+            <div class="feature-item" style="margin-bottom: 8px;">
+              <div class="feature-item-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div>
+                <h3>Jira URL</h3>
+                <p>The address from Step 3 above</p>
+              </div>
+            </div>
+            <div class="feature-item" style="margin-bottom: 8px;">
+              <div class="feature-item-icon green">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
+              <div>
+                <h3>Email</h3>
+                <p>The email you use to log into Jira</p>
+              </div>
+            </div>
+            <div class="feature-item" style="margin-bottom: 8px;">
+              <div class="feature-item-icon orange">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+              <div>
+                <h3>API Token</h3>
+                <p>The token you created in Step 2</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout callout-success" style="margin-top: 16px;">
+            <span class="callout-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <span><strong>Your details are saved only on your computer</strong> and are never sent anywhere else. They're stored in a file called <code>~/.jira-dashboard-config.json</code>.</span>
+          </div>
+
+          <!-- Screenshot placeholder -->
+          <div class="screenshot-placeholder" style="margin-top: 16px;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <p>Screenshot: Terminal showing the config prompts</p>
+          </div>
+        </div>
+
+        <!-- Step 2: Launch -->
+        <div class="install-step">
+          <h2><span class="step-badge">2</span> Start the Dashboard</h2>
+          <p>Each time you want to use the dashboard, run this command:</p>
+
+          <div class="code-block">
+            <button class="copy-btn">Copy</button>
+            <code><span class="prompt">$ </span>npx jira-pat</code>
+          </div>
+
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 16px 0; padding-left: 44px;">
+            Your browser should open automatically. If it doesn't, open your browser and go to:
+          </p>
+
+          <div class="code-block" style="margin-left: 44px; width: fit-content;">
+            <code>http://localhost:5173</code>
+          </div>
+
+          <div class="callout callout-info" style="margin-top: 16px;">
+            <span class="callout-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </span>
+            <span>Keep the Terminal window open while using the dashboard. Closing it will stop the app. To stop it manually, press <kbd>Ctrl + C</kbd> in the Terminal.</span>
+          </div>
+
+          <!-- Screenshot placeholder -->
+          <div class="screenshot-placeholder" style="margin-top: 16px;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <p>Screenshot: The dashboard loading in the browser</p>
+          </div>
+        </div>
+
+        <!-- CLI Commands -->
+        <div class="install-step">
+          <h2><span class="step-badge">3</span> All Commands</h2>
+          <p>The dashboard package provides several commands &mdash; they all do the same thing, so use whichever you prefer.</p>
+
+          <div style="padding-left: 44px;">
+            <div class="feature-item" style="margin-bottom: 8px;">
+              <div class="feature-item-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div>
+                <h3>Start the dashboard</h3>
+                <p><code>npx jira-pat</code> &nbsp;or&nbsp; <code>npx jira</code></p>
+              </div>
+            </div>
+            <div class="feature-item" style="margin-bottom: 8px;">
+              <div class="feature-item-icon green">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </div>
+              <div>
+                <h3>Configure credentials</h3>
+                <p><code>npx jira-pat config</code> &nbsp;or&nbsp; <code>npx jira-config</code></p>
+              </div>
+            </div>
+            <div class="feature-item" style="margin-bottom: 8px;">
+              <div class="feature-item-icon orange">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              </div>
+              <div>
+                <h3>Update package</h3>
+                <p><code>npx jira-update</code> (fetches the latest version)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout callout-info" style="margin-top: 16px;">
+            <span class="callout-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </span>
+            <span><strong>Updating credentials:</strong> Run <code>npx jira-config</code> again. If a config file already exists, you'll see a menu to update just your API token or all values.</span>
+          </div>
+        </div>
+
+        <!-- Troubleshooting -->
+        <div class="install-step">
+          <h2><span class="step-badge">?</span> Something Not Working?</h2>
+          <p>Common issues and how to fix them.</p>
+
+          <div style="padding-left: 44px;">
+            <div class="callout callout-warning" style="margin-bottom: 12px;">
+              <span class="callout-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </span>
+              <span><strong>"command not found"</strong> &mdash; Node.js isn't installed. Go back to <a href="#prereqs">Prerequisites</a> and install it. Make sure to close and reopen Terminal after installing.</span>
+            </div>
+
+            <div class="callout callout-warning" style="margin-bottom: 12px;">
+              <span class="callout-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </span>
+              <span><strong>"Cannot connect to Jira"</strong> &mdash; Check your Jira URL, email, and API token. Run <code>npx jira-pat config</code> again to re-enter them.</span>
+            </div>
+
+            <div class="callout callout-warning" style="margin-bottom: 12px;">
+              <span class="callout-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </span>
+              <span><strong>"Port already in use"</strong> &mdash; Another app is using port 5000 or 5173. Close other apps or browser tabs that might be using those ports, then try again.</span>
+            </div>
+
+            <div class="callout callout-warning">
+              <span class="callout-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </span>
+              <span><strong>Browser doesn't open</strong> &mdash; Manually go to <code>http://localhost:5173</code> in your browser.</span>
+            </div>
+          </div>
+
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 24px; padding-left: 44px;">
+            Still stuck? <a href="https://github.com/anomalyco/jira-dashboard/issues" target="_blank" rel="noopener">Open an issue on GitHub</a> and we'll help.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <span>&copy; 2026 Jira Dashboard. Released under the ISC License.</span>
+        <ul class="footer-links">
+          <li><a href="https://github.com/anomalyco/jira-dashboard" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/anomalyco/jira-dashboard/issues" target="_blank" rel="noopener">Report an Issue</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

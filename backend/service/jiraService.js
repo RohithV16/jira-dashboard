@@ -549,6 +549,212 @@ const updateIssue = async (issueKey, fields) => {
     }
 };
 
+const updateIssueSummary = async (issueKey, summary) => {
+    try {
+        const client = getJiraClient();
+        await client.put(`/rest/api/3/issue/${issueKey}`, {
+            fields: { summary }
+        });
+        invalidateIssueCache(issueKey);
+        return { success: true };
+    } catch (error) {
+        console.error(`Error updating issue summary ${issueKey}:`, error.message);
+        throw error;
+    }
+};
+
+const convertHtmlToAdf = (html) => {
+    if (!html || !html.trim()) return null;
+    
+    const doc = {
+        type: 'doc',
+        version: 1,
+        content: []
+    };
+    
+    let content = [];
+    let remaining = html;
+    
+    const extractTag = (str) => {
+        const match = str.match(/^<([a-zA-Z][a-zA-Z0-9]*)/);
+        return match ? match[1].toLowerCase() : null;
+    };
+    
+    const extractClosingTag = (str, tag) => {
+        return new RegExp(`</${tag}>`, 'i');
+    };
+    
+    const extractAttribute = (tagStr, attrName) => {
+        const match = tagStr.match(new RegExp(`${attrName}=["']([^"']*)["']`, 'i'));
+        return match ? match[1] : null;
+    };
+    
+    const processElement = (htmlStr) => {
+        const tag = extractTag(htmlStr);
+        if (!tag) return null;
+        
+        const tagMatch = htmlStr.match(new RegExp(`<${tag}[^>]*>`, 'i'));
+        if (!tagMatch) return null;
+        
+        const fullTag = tagMatch[0];
+        const closingPattern = extractClosingTag(htmlStr, tag);
+        const closeMatch = htmlStr.match(closingPattern);
+        
+        let innerContent = '';
+        let afterContent = htmlStr;
+        
+        if (closeMatch) {
+            const closeIndex = htmlStr.indexOf(closeMatch[0]);
+            innerContent = htmlStr.substring(tagMatch[0].length, closeIndex);
+            afterContent = htmlStr.substring(closeIndex + closeMatch[0].length);
+        }
+        
+        const cleanText = (text) => text.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+        
+        switch (tag) {
+            case 'p':
+            case 'div':
+                if (innerContent.trim()) {
+                    return {
+                        node: { type: 'paragraph', content: [{ type: 'text', text: cleanText(innerContent) }] },
+                        remaining: afterContent
+                    };
+                }
+                return { node: null, remaining: afterContent };
+                
+            case 'strong':
+            case 'b':
+                if (innerContent.trim()) {
+                    return {
+                        node: { type: 'text', marks: [{ type: 'bold' }], text: cleanText(innerContent) },
+                        remaining: afterContent
+                    };
+                }
+                return { node: null, remaining: afterContent };
+                
+            case 'em':
+            case 'i':
+                if (innerContent.trim()) {
+                    return {
+                        node: { type: 'text', marks: [{ type: 'italic' }], text: cleanText(innerContent) },
+                        remaining: afterContent
+                    };
+                }
+                return { node: null, remaining: afterContent };
+                
+            case 'a':
+                const href = extractAttribute(fullTag, 'href');
+                if (href && innerContent.trim()) {
+                    return {
+                        node: { type: 'text', marks: [{ type: 'link', attrs: { href } }], text: cleanText(innerContent) },
+                        remaining: afterContent
+                    };
+                }
+                return { node: null, remaining: afterContent };
+                
+            case 'img':
+                const src = extractAttribute(fullTag, 'src');
+                if (src) {
+                    return {
+                        node: { type: 'image', attrs: { src } },
+                        remaining: afterContent
+                    };
+                }
+                return { node: null, remaining: afterContent };
+                
+            case 'h1':
+            case 'h2':
+            case 'h3':
+            case 'h4':
+            case 'h5':
+            case 'h6':
+                const level = parseInt(tag.charAt(1));
+                if (innerContent.trim()) {
+                    return {
+                        node: { type: 'heading', attrs: { level }, content: [{ type: 'text', text: cleanText(innerContent) }] },
+                        remaining: afterContent
+                    };
+                }
+                return { node: null, remaining: afterContent };
+                
+            case 'br':
+                return {
+                    node: { type: 'text', text: '\n' },
+                    remaining: afterContent
+                };
+                
+            default:
+                if (innerContent.trim()) {
+                    return {
+                        node: { type: 'paragraph', content: [{ type: 'text', text: cleanText(innerContent) }] },
+                        remaining: afterContent
+                    };
+                }
+                return { node: null, remaining: afterContent };
+        }
+    };
+    
+    while (remaining.trim()) {
+        const ltIndex = remaining.indexOf('<');
+        
+        if (ltIndex === -1) {
+            const text = remaining.trim();
+            if (text) {
+                content.push({ type: 'paragraph', content: [{ type: 'text', text }] });
+            }
+            break;
+        }
+        
+        if (ltIndex > 0) {
+            const text = remaining.substring(0, ltIndex).trim();
+            if (text) {
+                content.push({ type: 'paragraph', content: [{ type: 'text', text }] });
+            }
+        }
+        
+        const result = processElement(remaining.substring(ltIndex));
+        if (result && result.node) {
+            content.push(result.node);
+        }
+        
+        if (result && result.remaining) {
+            remaining = result.remaining;
+        } else {
+            break;
+        }
+    }
+    
+    if (content.length === 0) {
+        content.push({
+            type: 'paragraph',
+            content: [{ type: 'text', text: '' }]
+        });
+    }
+    
+    doc.content = content;
+    return doc;
+};
+
+const updateIssueDescription = async (issueKey, description) => {
+    try {
+        const client = getJiraClient();
+        
+        let descADF = null;
+        if (description && description.trim()) {
+            descADF = convertHtmlToAdf(description);
+        }
+        
+        await client.put(`/rest/api/3/issue/${issueKey}`, {
+            fields: { description: descADF }
+        });
+        invalidateIssueCache(issueKey);
+        return { success: true };
+    } catch (error) {
+        console.error(`Error updating issue description ${issueKey}:`, error.message);
+        throw error;
+    }
+};
+
 const searchLabels = async (query) => {
     try {
         const client = getJiraClient();
@@ -558,10 +764,75 @@ const searchLabels = async (query) => {
                 fieldValue: query || ''
             }
         });
-        // response.data.results is an array of { displayName, value }
         return (response.data.results || []).map(item => item.value);
     } catch (error) {
         console.error('Error searching labels:', error.message);
+        throw error;
+    }
+};
+
+const getProjectMembers = async (projectKey, query) => {
+    const cacheKey = `project_members_${projectKey}_${query || 'all'}`;
+    const cachedMembers = cache.get(cacheKey);
+    
+    if (cachedMembers) {
+        console.log(`Returning cached project members for ${projectKey}`);
+        return cachedMembers;
+    }
+
+    try {
+        const client = getJiraClient();
+        console.log(`Fetching project members for ${projectKey}${query ? ` (query: ${query})` : ''}`);
+        
+        const seen = new Map();
+        
+        const issuesResponse = await client.get('/rest/api/3/search/jql', {
+            params: {
+                jql: `project = "${projectKey}" ORDER BY updated DESC`,
+                maxResults: 100,
+                fields: 'assignee,reporter'
+            }
+        });
+        
+        for (const issue of (issuesResponse.data.issues || [])) {
+            const assignee = issue.fields?.assignee;
+            if (assignee && assignee.accountId && !seen.has(assignee.accountId)) {
+                seen.set(assignee.accountId, {
+                    accountId: assignee.accountId,
+                    displayName: assignee.displayName,
+                    emailAddress: assignee.emailAddress || '',
+                    avatarUrls: assignee.avatarUrls || {}
+                });
+            }
+            
+            const reporter = issue.fields?.reporter;
+            if (reporter && reporter.accountId && !seen.has(reporter.accountId)) {
+                seen.set(reporter.accountId, {
+                    accountId: reporter.accountId,
+                    displayName: reporter.displayName,
+                    emailAddress: reporter.emailAddress || '',
+                    avatarUrls: reporter.avatarUrls || {}
+                });
+            }
+        }
+        
+        let members = Array.from(seen.values());
+        
+        if (query && query.trim()) {
+            const searchTerm = query.toLowerCase();
+            members = members.filter(m => 
+                m.displayName.toLowerCase().includes(searchTerm) ||
+                (m.emailAddress && m.emailAddress.toLowerCase().includes(searchTerm))
+            );
+        }
+        
+        members.sort((a, b) => a.displayName.localeCompare(b.displayName));
+        
+        cache.set(cacheKey, members, 3600);
+
+        return members;
+    } catch (error) {
+        console.error(`Error fetching project members for ${projectKey}:`, error.message);
         throw error;
     }
 };
@@ -582,8 +853,11 @@ module.exports = {
     getIssueTypes,
     getProjectVersions,
     updateIssue,
+    updateIssueSummary,
+    updateIssueDescription,
     searchLabels,
     createIssue,
     downloadAttachment,
-    adfToText
+    adfToText,
+    getProjectMembers
 };

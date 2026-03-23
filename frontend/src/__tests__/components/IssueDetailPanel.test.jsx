@@ -103,6 +103,20 @@ describe('IssueDetailPanel', () => {
     handleRemoveLabel: vi.fn(),
     handleUpdateStatus: vi.fn(),
     onSubtaskClick: vi.fn(),
+    isEditingSummary: false,
+    editingSummaryText: '',
+    setEditingSummaryText: vi.fn(),
+    isUpdatingSummary: false,
+    startEditSummary: vi.fn(),
+    cancelEditSummary: vi.fn(),
+    saveEditSummary: vi.fn(),
+    isEditingDescription: false,
+    editingDescriptionText: '',
+    setEditingDescriptionText: vi.fn(),
+    isUpdatingDescription: false,
+    startEditDescription: vi.fn(),
+    cancelEditDescription: vi.fn(),
+    saveEditDescription: vi.fn(),
   };
 
   beforeEach(() => {

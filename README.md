@@ -118,6 +118,41 @@ http://localhost:5173
 
 ---
 
+## Features
+
+### Dashboard & Search
+- View all Jira tickets assigned to you
+- Search tickets by keyword, issue key, or summary
+- Filter by project and status
+- Keyboard shortcut `/` to quickly access search
+
+### Issue Management
+- View full issue details in a side panel
+- Update issue status (transitions)
+- Reassign issues to other users
+- Add and remove labels
+- Update fix versions
+- Upload attachments (drag & drop)
+- **Edit issue summary** — click the pencil icon next to the title
+- **Edit issue description** — click the pencil icon next to the description header
+
+### Project Management
+- Create new issues (Task, Bug, Story, Epic, etc.)
+- View available projects
+- Browse project versions/releases
+
+### Comments
+- View and add comments on issues
+- Edit your own comments
+- **@mention team members** — type `@` in the comment box to search and mention project members
+
+### Real-time Updates
+- Optimistic UI updates for faster feedback
+- Loading states and error handling
+- Toast notifications for actions
+
+---
+
 ## License
 
 ISC

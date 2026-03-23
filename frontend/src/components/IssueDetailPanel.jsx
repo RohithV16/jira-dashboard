@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, Loader2, AlertCircle, Link2, Paperclip, Calendar, Package,
@@ -19,6 +19,9 @@ import {
   SkeletonChip,
   SkeletonSidebarItem 
 } from './SkeletonComponents.jsx';
+import MentionDropdown from './MentionDropdown.jsx';
+import DescriptionEditor from './DescriptionEditor.jsx';
+import { useMentions } from '../hooks/useMentions.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
@@ -119,6 +122,102 @@ function AssigneeDropdown({ assigneeSearch, setAssigneeSearch, assignableUsers, 
   );
 }
 
+function CommentInputWithMentions({ value, onChange, onSubmit, projectKey, isSubmitting }) {
+  const textareaRef = useRef(null);
+  const {
+    showMentionDropdown,
+    mentionResults,
+    mentionPosition,
+    selectedIndex,
+    isLoadingMentions,
+    handleTextChange,
+    insertMention,
+    handleKeyDown,
+    closeMentionDropdown
+  } = useMentions(projectKey);
+
+  const handleChange = (e) => {
+    const text = e.target.value;
+    const cursorPos = e.target.selectionStart;
+    handleTextChange(text, cursorPos, e.target);
+    onChange(text);
+  };
+
+  const handleKeyDownWrapper = (e) => {
+    const result = handleKeyDown(e, value);
+    if (result && typeof result === 'object' && result.displayName) {
+      const mentionResult = insertMention(result.displayName);
+      if (mentionResult) {
+        onChange(mentionResult.text);
+        setTimeout(() => {
+          if (textareaRef.current) {
+            textareaRef.current.focus();
+            textareaRef.current.setSelectionRange(mentionResult.cursorPos, mentionResult.cursorPos);
+          }
+        }, 0);
+      }
+    }
+  };
+
+  const handleSelectMention = (username) => {
+    const mentionResult = insertMention(username);
+    if (mentionResult) {
+      onChange(mentionResult.text);
+      setTimeout(() => {
+        if (textareaRef.current) {
+          textareaRef.current.focus();
+          textareaRef.current.setSelectionRange(mentionResult.cursorPos, mentionResult.cursorPos);
+        }
+      }, 0);
+    }
+  };
+
+  const handleSubmit = () => {
+    closeMentionDropdown();
+    onSubmit();
+  };
+
+  return (
+    <div className="comment-composer">
+      <div style={{ position: 'relative' }}>
+        <textarea
+          ref={textareaRef}
+          className="comment-box"
+          placeholder="Add a comment... (use @ to mention)"
+          value={value}
+          onChange={handleChange}
+          onKeyDown={handleKeyDownWrapper}
+          disabled={isSubmitting}
+          aria-label="Add comment"
+        />
+        {showMentionDropdown && (
+          <MentionDropdown
+            users={mentionResults}
+            position={mentionPosition}
+            onSelect={handleSelectMention}
+            onClose={closeMentionDropdown}
+            selectedIndex={selectedIndex}
+            isLoading={isLoadingMentions}
+          />
+        )}
+      </div>
+      <button
+        className="btn-primary"
+        onClick={handleSubmit}
+        disabled={!value.trim() || isSubmitting}
+        aria-label="Post comment"
+      >
+        {isSubmitting ? (
+          <>
+            <Loader2 size={16} className="spinner" />
+            Posting...
+          </>
+        ) : 'Post Comment'}
+      </button>
+    </div>
+  );
+}
+
 export default function IssueDetailPanel({
   mode,
   issueDetail,
@@ -167,7 +266,21 @@ export default function IssueDetailPanel({
   isEditingComment,
   startEditComment,
   cancelEditComment,
-  saveEditComment
+  saveEditComment,
+  isEditingSummary,
+  editingSummaryText,
+  setEditingSummaryText,
+  isUpdatingSummary,
+  startEditSummary,
+  cancelEditSummary,
+  saveEditSummary,
+  isEditingDescription,
+  editingDescriptionText,
+  setEditingDescriptionText,
+  isUpdatingDescription,
+  startEditDescription,
+  cancelEditDescription,
+  saveEditDescription
 }) {
   return (
     <>
@@ -208,14 +321,34 @@ export default function IssueDetailPanel({
         <>
           <div className="drawer-main">
             <div className="main-content-section">
-              <h3>Description</h3>
-              <div className="description-content">
-                {issueDetail.fields.descriptionHtml ? (
-                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(issueDetail.fields.descriptionHtml) }} />
-                ) : (
-                  issueDetail.fields.descriptionText || <i style={{ color: 'var(--text-muted)' }}>No description provided.</i>
+              <div className="section-header">
+                <h3>Description</h3>
+                {startEditDescription && (
+                  <button
+                    className="edit-btn"
+                    onClick={startEditDescription}
+                    aria-label="Edit description"
+                  >
+                    <Pencil size={14} />
+                  </button>
                 )}
               </div>
+              {isEditingDescription ? (
+                <DescriptionEditor
+                  content={editingDescriptionText}
+                  onSave={saveEditDescription}
+                  onCancel={cancelEditDescription}
+                  isSaving={isUpdatingDescription}
+                />
+              ) : (
+                <div className="description-content">
+                  {issueDetail.fields.descriptionHtml ? (
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(issueDetail.fields.descriptionHtml) }} />
+                  ) : (
+                    issueDetail.fields.descriptionText || <i style={{ color: 'var(--text-muted)' }}>No description provided.</i>
+                  )}
+                </div>
+              )}
             </div>
 
             {issueDetail.fields.subtasksMapped?.length > 0 && (
@@ -317,29 +450,13 @@ export default function IssueDetailPanel({
 
             <div className="main-content-section">
               <h3>Comments ({comments.length})</h3>
-              <div className="comment-composer">
-                <textarea
-                  className="comment-box"
-                  placeholder="Add a comment..."
-                  value={newCommentText}
-                  onChange={(e) => setNewCommentText(e.target.value)}
-                  disabled={isPostingComment}
-                  aria-label="Add comment"
-                />
-                <button
-                  className="btn-primary"
-                  onClick={handlePostComment}
-                  disabled={!newCommentText.trim() || isPostingComment}
-                  aria-label="Post comment"
-                >
-                  {isPostingComment ? (
-                    <>
-                      <Loader2 size={16} className="spinner" />
-                      Posting...
-                    </>
-                  ) : 'Post Comment'}
-                </button>
-              </div>
+              <CommentInputWithMentions
+                value={newCommentText}
+                onChange={setNewCommentText}
+                onSubmit={handlePostComment}
+                projectKey={issueDetail?.fields?.project?.key || issueDetail?.key?.split('-')[0]}
+                isSubmitting={isPostingComment}
+              />
               {comments.length === 0 ? (
                 <div style={{ color: 'var(--text-muted)', fontSize: '13px', padding: '16px', textAlign: 'center', background: 'var(--sidebar-bg)', borderRadius: 'var(--radius-md)', marginTop: '16px' }}>
                   No comments yet. Be the first to comment!

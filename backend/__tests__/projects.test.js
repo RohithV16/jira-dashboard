@@ -265,5 +265,133 @@ describe('projects routes', () => {
             expect(response.body).toHaveProperty('details');
         });
     });
+
+    describe('GET /api/projects/:projectKey/members', () => {
+        it('should fetch project members', async () => {
+            const mockMembers = [
+                { 
+                    accountId: 'acc1', 
+                    displayName: 'John Doe', 
+                    emailAddress: 'john@example.com',
+                    avatarUrls: { '48x48': 'http://example.com/avatar1.png' }
+                },
+                { 
+                    accountId: 'acc2', 
+                    displayName: 'Jane Smith', 
+                    emailAddress: 'jane@example.com',
+                    avatarUrls: {}
+                }
+            ];
+            jiraService.getProjectMembers.mockResolvedValue(mockMembers);
+
+            const response = await request(server)
+                .get('/api/projects/ADW/members');
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual(mockMembers);
+            expect(jiraService.getProjectMembers).toHaveBeenCalledWith('ADW', undefined);
+        });
+
+        it('should pass query parameter when searching', async () => {
+            const mockMembers = [
+                { accountId: 'acc1', displayName: 'John Doe', emailAddress: 'john@example.com', avatarUrls: {} }
+            ];
+            jiraService.getProjectMembers.mockResolvedValue(mockMembers);
+
+            const response = await request(server)
+                .get('/api/projects/ADW/members?query=john');
+
+            expect(response.status).toBe(200);
+            expect(jiraService.getProjectMembers).toHaveBeenCalledWith('ADW', 'john');
+        });
+
+        it('should return empty array when no members', async () => {
+            jiraService.getProjectMembers.mockResolvedValue([]);
+
+            const response = await request(server)
+                .get('/api/projects/EMPTY/members');
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual([]);
+        });
+
+        it('should handle Jira API errors', async () => {
+            jiraService.getProjectMembers.mockRejectedValue(
+                new Error('Permission denied')
+            );
+
+            const response = await request(server)
+                .get('/api/projects/ADW/members');
+
+            expect(response.status).toBe(500);
+            expect(response.body.error).toBe('Failed to fetch project members');
+            expect(response.body.details).toContain('Permission denied');
+        });
+
+        it('should handle authentication errors', async () => {
+            jiraService.getProjectMembers.mockRejectedValue(
+                new Error('Jira API Error: 401 - Unauthorized')
+            );
+
+            const response = await request(server)
+                .get('/api/projects/ADW/members');
+
+            expect(response.status).toBe(500);
+            expect(response.body.error).toBe('Failed to fetch project members');
+        });
+
+        it('should handle network errors', async () => {
+            jiraService.getProjectMembers.mockRejectedValue(
+                new Error('connect ECONNREFUSED')
+            );
+
+            const response = await request(server)
+                .get('/api/projects/ADW/members');
+
+            expect(response.status).toBe(500);
+            expect(response.body.details).toContain('ECONNREFUSED');
+        });
+
+        it('should return members with all properties', async () => {
+            const mockMembers = [
+                {
+                    accountId: 'acc123',
+                    displayName: 'Test User',
+                    emailAddress: 'test@company.com',
+                    avatarUrls: {
+                        '48x48': 'http://example.com/avatar.png',
+                        '32x32': 'http://example.com/avatar32.png'
+                    }
+                }
+            ];
+            jiraService.getProjectMembers.mockResolvedValue(mockMembers);
+
+            const response = await request(server)
+                .get('/api/projects/TEST/members');
+
+            expect(response.body[0]).toHaveProperty('accountId', 'acc123');
+            expect(response.body[0]).toHaveProperty('displayName', 'Test User');
+            expect(response.body[0]).toHaveProperty('emailAddress', 'test@company.com');
+            expect(response.body[0]).toHaveProperty('avatarUrls');
+        });
+
+        it('should pass project key to service', async () => {
+            jiraService.getProjectMembers.mockResolvedValue([]);
+
+            await request(server).get('/api/projects/PROJ123/members');
+
+            expect(jiraService.getProjectMembers).toHaveBeenCalledWith('PROJ123', undefined);
+        });
+
+        it('should handle empty query string', async () => {
+            jiraService.getProjectMembers.mockResolvedValue([]);
+
+            const response = await request(server)
+                .get('/api/projects/ADW/members?query=');
+
+            expect(response.status).toBe(200);
+            expect(jiraService.getProjectMembers).toHaveBeenCalledWith('ADW', '');
+        });
+    });
 });
 

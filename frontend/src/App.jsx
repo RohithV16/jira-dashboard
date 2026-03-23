@@ -104,7 +104,21 @@ function App() {
     isEditingComment,
     startEditComment,
     cancelEditComment,
-    saveEditComment
+    saveEditComment,
+    isEditingSummary,
+    editingSummaryText,
+    setEditingSummaryText,
+    isUpdatingSummary,
+    startEditSummary,
+    cancelEditSummary,
+    saveEditSummary,
+    isEditingDescription,
+    editingDescriptionText,
+    setEditingDescriptionText,
+    isUpdatingDescription,
+    startEditDescription,
+    cancelEditDescription,
+    saveEditDescription
   } = useIssueDrawer(selectedIssueKey, addToast, refetchIssues);
 
   useEffect(() => {
@@ -535,6 +549,20 @@ function App() {
           startEditComment={startEditComment}
           cancelEditComment={cancelEditComment}
           saveEditComment={saveEditComment}
+          isEditingSummary={isEditingSummary}
+          editingSummaryText={editingSummaryText}
+          setEditingSummaryText={setEditingSummaryText}
+          isUpdatingSummary={isUpdatingSummary}
+          startEditSummary={startEditSummary}
+          cancelEditSummary={cancelEditSummary}
+          saveEditSummary={saveEditSummary}
+          isEditingDescription={isEditingDescription}
+          editingDescriptionText={editingDescriptionText}
+          setEditingDescriptionText={setEditingDescriptionText}
+          isUpdatingDescription={isUpdatingDescription}
+          startEditDescription={startEditDescription}
+          cancelEditDescription={cancelEditDescription}
+          saveEditDescription={saveEditDescription}
         />
       )}
 
