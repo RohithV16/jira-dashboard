@@ -150,7 +150,7 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
     if (!editingCommentId || !editingCommentText.trim() || !issueKey) return;
     setIsEditingComment(true);
     try {
-      console.log('Saving edited comment:', editingCommentId);
+      console.debug('Saving edited comment:', editingCommentId);
       const updatedComment = await editComment(issueKey, editingCommentId, editingCommentText);
       setComments(prev => prev.map(c => c.id === editingCommentId ? updatedComment : c));
       setEditingCommentId(null);
@@ -164,11 +164,11 @@ export function useIssueDrawer(issueKey, addToast, refetch) {
     }
   }, [editingCommentId, editingCommentText, issueKey, addToast]);
 
-  useEffect(() => {
-    console.log('Fetching frontend current user...');
+    useEffect(() => {
+    console.debug('Fetching frontend current user...');
     getCurrentUser()
       .then(user => {
-        console.log('Frontend current user set:', user?.displayName, user?.accountId);
+        console.debug('Frontend current user set:', user?.displayName, user?.accountId);
         setCurrentUser(user);
       })
       .catch((err) => {

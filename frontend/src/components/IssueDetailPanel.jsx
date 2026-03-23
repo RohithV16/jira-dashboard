@@ -38,12 +38,13 @@ const handleNavigation = (key, mode, onSubtaskClick) => {
   }
 };
 
-function AssigneeDropdown({ assigneeSearch, setAssigneeSearch, assignableUsers, setTargetAccountId }) {
+function AssigneeDropdown({ assigneeSearch, setAssigneeSearch, assignableUsers, setTargetAccountId, targetAccountId }) {
   const inputRef = useRef(null);
   const [dropdownPos, setDropdownPos] = useState(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
-    if (assigneeSearch.trim() && inputRef.current) {
+    if (showSuggestions && assigneeSearch.trim() && inputRef.current) {
       const rect = inputRef.current.getBoundingClientRect();
       setDropdownPos({
         top: rect.bottom + 4,
@@ -53,7 +54,7 @@ function AssigneeDropdown({ assigneeSearch, setAssigneeSearch, assignableUsers, 
     } else {
       setDropdownPos(null);
     }
-  }, [assigneeSearch, assignableUsers]);
+  }, [assigneeSearch, assignableUsers, showSuggestions]);
 
   useEffect(() => {
     if (!dropdownPos) return;
@@ -75,18 +76,35 @@ function AssigneeDropdown({ assigneeSearch, setAssigneeSearch, assignableUsers, 
     };
   }, [dropdownPos]);
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    if (!showSuggestions) return;
+    const handleClickOutside = (e) => {
+      if (inputRef.current && !inputRef.current.contains(e.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showSuggestions]);
+
   return (
-    <>
+    <div className="assignee-input-container">
       <input
         ref={inputRef}
         type="text"
         className="text-input"
         placeholder="Change assignee..."
         value={assigneeSearch}
-        onChange={(e) => setAssigneeSearch(e.target.value)}
+        onChange={(e) => {
+          setAssigneeSearch(e.target.value);
+          setShowSuggestions(true);
+          if (targetAccountId) setTargetAccountId(''); // Clear previous selection if typing
+        }}
+        onFocus={() => setShowSuggestions(true)}
         aria-label="Search for assignee"
       />
-      {dropdownPos && assigneeSearch.trim() && createPortal(
+      {dropdownPos && showSuggestions && assigneeSearch.trim() && createPortal(
         <div
           className="assignee-suggestions-dropdown"
           style={{
@@ -96,29 +114,37 @@ function AssigneeDropdown({ assigneeSearch, setAssigneeSearch, assignableUsers, 
             width: dropdownPos.width,
           }}
         >
-          {assignableUsers
-            .filter(u => (u.displayName || '').toLowerCase().includes(assigneeSearch.toLowerCase()))
-            .slice(0, 10)
-            .map(u => (
-              <div
-                key={u.accountId}
-                className="assignee-suggestion-item"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  setTargetAccountId(u.accountId);
-                  setAssigneeSearch(u.displayName);
-                }}
-              >
-                <span className="avatar small">
-                  {getInitials(u.displayName)}
-                </span>
-                <span className="user-name">{u.displayName}</span>
-              </div>
-            ))}
+          {(() => {
+            const filtered = assignableUsers
+              .filter(u => (u.displayName || '').toLowerCase().includes(assigneeSearch.toLowerCase()))
+              .slice(0, 10);
+            
+            if (filtered.length > 0) {
+              return filtered.map(u => (
+                <div
+                  key={u.accountId}
+                  className="assignee-suggestion-item"
+                  onMouseDown={(e) => {
+                    e.preventDefault(); // Prevent input blur
+                    setTargetAccountId(u.accountId);
+                    setAssigneeSearch(u.displayName);
+                    setShowSuggestions(false);
+                  }}
+                >
+                  <span className="avatar small">
+                    {getInitials(u.displayName)}
+                  </span>
+                  <span className="user-name">{u.displayName}</span>
+                </div>
+              ));
+            }
+            
+            return <div className="assignee-suggestion-item empty">No users found</div>;
+          })()}
         </div>,
         document.body
       )}
-    </>
+    </div>
   );
 }
 
@@ -608,6 +634,7 @@ export default function IssueDetailPanel({
                   setAssigneeSearch={setAssigneeSearch}
                   assignableUsers={assignableUsers}
                   setTargetAccountId={setTargetAccountId}
+                  targetAccountId={targetAccountId}
                 />
                 {targetAccountId && (
                   <div className="assignee-actions">
@@ -618,9 +645,15 @@ export default function IssueDetailPanel({
                         const selectedUser = assignableUsers.find(u => u.accountId === targetAccountId);
                         handleAssignUser(targetAccountId, selectedUser?.displayName || assigneeSearch);
                       }}
-                      aria-label="Assign"
+                      aria-label={`Assign to ${assigneeSearch}`}
+                      title={`Assign to ${assigneeSearch}`}
                     >
-                      {isAssigning ? '...' : 'Assign'}
+                      {isAssigning ? '...' : (
+                        <>
+                          <Save size={14} />
+                          Assign to {assigneeSearch.split(' ')[0]}
+                        </>
+                      )}
                     </button>
                     <button
                       className="btn-icon"

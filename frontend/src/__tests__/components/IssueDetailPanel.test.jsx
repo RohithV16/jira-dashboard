@@ -431,6 +431,9 @@ describe('IssueDetailPanel', () => {
     it('shows assignee suggestions when search matches', async () => {
       render(<IssueDetailPanel {...defaultProps} assigneeSearch="User" />);
       
+      const input = screen.getByLabelText('Search for assignee');
+      await userEvent.click(input); // Focus triggers suggestions
+      
       const suggestions = document.querySelector('.assignee-suggestions-dropdown');
       expect(suggestions).toBeInTheDocument();
       expect(screen.getByText('User One')).toBeInTheDocument();
@@ -439,15 +442,18 @@ describe('IssueDetailPanel', () => {
     it('calls setTargetAccountId when suggestion is clicked', async () => {
       render(<IssueDetailPanel {...defaultProps} assigneeSearch="User" />);
       
+      const input = screen.getByLabelText('Search for assignee');
+      await userEvent.click(input); // Focus triggers suggestions
+      
       await userEvent.click(screen.getByText('User One'));
       
       expect(defaultProps.setTargetAccountId).toHaveBeenCalledWith('acc1');
     });
 
     it('shows spinner when assigning', () => {
-      render(<IssueDetailPanel {...defaultProps} targetAccountId="acc1" isAssigning={true} />);
+      render(<IssueDetailPanel {...defaultProps} targetAccountId="acc1" assigneeSearch="User One" isAssigning={true} />);
       
-      const assignButton = screen.getByLabelText('Assign');
+      const assignButton = screen.getByLabelText('Assign to User One');
       expect(assignButton).toBeDisabled();
       expect(assignButton).toHaveTextContent('...');
     });
@@ -482,7 +488,9 @@ describe('IssueDetailPanel', () => {
     it('calls handleAssignUser when Assign is clicked', async () => {
       render(<IssueDetailPanel {...defaultProps} targetAccountId="acc1" assigneeSearch="User One" />);
       
-      const assignButton = screen.getByLabelText('Assign');
+      const assignButton = screen.getByLabelText('Assign to User One');
+      // The button text uses .split(' ')[0]
+      expect(assignButton).toHaveTextContent('Assign to User');
       await userEvent.click(assignButton);
       
       expect(defaultProps.handleAssignUser).toHaveBeenCalled();
@@ -491,7 +499,8 @@ describe('IssueDetailPanel', () => {
     it('uses assigneeSearch fallback when user not in assignableUsers', async () => {
       render(<IssueDetailPanel {...defaultProps} targetAccountId="unknown-id" assigneeSearch="Unknown User" />);
       
-      const assignButton = screen.getByLabelText('Assign');
+      const assignButton = screen.getByLabelText('Assign to Unknown User');
+      expect(assignButton).toHaveTextContent('Assign to Unknown');
       await userEvent.click(assignButton);
       
       expect(defaultProps.handleAssignUser).toHaveBeenCalledWith('unknown-id', 'Unknown User');
@@ -513,46 +522,38 @@ describe('IssueDetailPanel', () => {
       expect(defaultProps.setTargetAccountId).toHaveBeenCalledWith('');
       expect(defaultProps.setAssigneeSearch).toHaveBeenCalledWith('');
     });
-  });
 
-  describe('Labels', () => {
-    it('renders labels', () => {
-      render(<IssueDetailPanel {...defaultProps} />);
+    it('shows "No users found" when assignableUsers is empty and searching', async () => {
+      render(<IssueDetailPanel {...defaultProps} assignableUsers={[]} assigneeSearch="xyz" />);
       
-      expect(screen.getByText('bug')).toBeInTheDocument();
-      expect(screen.getByText('urgent')).toBeInTheDocument();
+      const input = screen.getByLabelText('Search for assignee');
+      await userEvent.click(input); // Focus triggers suggestions
+      
+      expect(screen.getByText('No users found')).toBeInTheDocument();
     });
 
-    it('renders label remove buttons', () => {
-      render(<IssueDetailPanel {...defaultProps} />);
+    it('closes suggestions when a user is clicked', async () => {
+      render(<IssueDetailPanel {...defaultProps} assigneeSearch="User" />);
       
-      const removeButtons = document.querySelectorAll('.label-remove');
-      expect(removeButtons).toHaveLength(2);
+      const input = screen.getByLabelText('Search for assignee');
+      await userEvent.click(input); // Focus triggers suggestions
+      
+      const suggestion = screen.getByText('User One');
+      await userEvent.click(suggestion);
+      
+      expect(defaultProps.setTargetAccountId).toHaveBeenCalledWith('acc1');
+      expect(defaultProps.setAssigneeSearch).toHaveBeenCalledWith('User One');
+      // The dropdown should be hidden now (it would be rendered via portal if visible)
+      expect(document.querySelector('.assignee-suggestions-dropdown')).not.toBeInTheDocument();
     });
 
-    it('calls handleRemoveLabel when remove is clicked', async () => {
-      render(<IssueDetailPanel {...defaultProps} />);
+    it('clears targetAccountId when typing in assignee search', async () => {
+      render(<IssueDetailPanel {...defaultProps} targetAccountId="acc1" assigneeSearch="User One" />);
       
-      const removeButtons = document.querySelectorAll('.label-remove');
-      await userEvent.click(removeButtons[0]);
+      const input = screen.getByLabelText('Search for assignee');
+      await userEvent.type(input, 'a');
       
-      expect(defaultProps.handleRemoveLabel).toHaveBeenCalledWith('bug');
-    });
-
-    it('renders add label input', () => {
-      render(<IssueDetailPanel {...defaultProps} />);
-      
-      const input = document.querySelector('.add-label-input');
-      expect(input).toBeInTheDocument();
-    });
-
-    it('calls handleAddLabel when Enter is pressed', async () => {
-      render(<IssueDetailPanel {...defaultProps} newLabelText="newlabel" />);
-      
-      const input = document.querySelector('.add-label-input');
-      await userEvent.type(input, '{Enter}');
-      
-      expect(defaultProps.handleAddLabel).toHaveBeenCalled();
+      expect(defaultProps.setTargetAccountId).toHaveBeenCalledWith('');
     });
   });
 

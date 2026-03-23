@@ -100,12 +100,12 @@ const searchIssues = async (params) => {
         const cacheKey = `search_${jql}_${startAt}_${maxResults}`;
         const cachedResult = cache.get(cacheKey);
         if (cachedResult) {
-            console.log('Returning from cache for JQL:', jql);
+            console.debug('Returning from cache for JQL:', jql);
             return cachedResult;
         }
 
         const client = getJiraClient();
-        console.log(`Querying Jira API: ${jql}`);
+        console.debug(`Querying Jira API: ${jql}`);
         
         const response = await client.get('/rest/api/3/search/jql', {
             params: {
@@ -305,7 +305,7 @@ const addComment = async (issueKey, text) => {
 const editComment = async (issueKey, commentId, text) => {
     try {
         const client = getJiraClient();
-        console.log(`Editing comment ${commentId} on ${issueKey}...`);
+        console.debug(`Editing comment ${commentId} on ${issueKey}...`);
         const adfBody = {
             version: 1,
             type: "doc",
@@ -341,14 +341,14 @@ const editComment = async (issueKey, commentId, text) => {
 const getCurrentUser = async () => {
     try {
         const client = getJiraClient();
-        console.log('Fetching current user info from Jira...');
+        console.debug('Fetching current user info from Jira...');
         const response = await client.get('/rest/api/3/myself');
         const user = {
             accountId: response.data.accountId,
             displayName: response.data.displayName,
             email: response.data.emailAddress
         };
-        console.log('Current user loaded:', user.displayName, '(', user.accountId, ')');
+        console.debug('Current user loaded:', user.displayName, '(', user.accountId, ')');
         return user;
     } catch (error) {
         console.error('Error fetching current user:', error.message);
@@ -386,13 +386,13 @@ const getAssignableUsers = async (issueKey, query) => {
     const cachedUsers = cache.get(cacheKey);
     
     if (cachedUsers) {
-        console.log(`Returning cached assignable users for ${issueKey}${query ? ` (query: ${query})` : ''}`);
+        console.debug(`Returning cached assignable users for ${issueKey}${query ? ` (query: ${query})` : ''}`);
         return cachedUsers;
     }
 
     try {
         const client = getJiraClient();
-        console.log(`Querying Jira API for assignable users: ${issueKey}${query ? ` (query: ${query})` : ''}`);
+        console.debug(`Querying Jira API for assignable users: ${issueKey}${query ? ` (query: ${query})` : ''}`);
         
         const params = { issueKey };
         if (query) params.query = query;
@@ -776,13 +776,13 @@ const getProjectMembers = async (projectKey, query) => {
     const cachedMembers = cache.get(cacheKey);
     
     if (cachedMembers) {
-        console.log(`Returning cached project members for ${projectKey}`);
+        console.debug(`Returning cached project members for ${projectKey}`);
         return cachedMembers;
     }
 
     try {
         const client = getJiraClient();
-        console.log(`Fetching project members for ${projectKey}${query ? ` (query: ${query})` : ''}`);
+        console.debug(`Fetching project members for ${projectKey}${query ? ` (query: ${query})` : ''}`);
         
         const seen = new Map();
         

@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import { Plus, Search, X, AlertCircle, Loader2, Activity, CheckCircle2, XCircle, Archive, Sun, Moon, Keyboard } from 'lucide-react';
 import { getIssues, fetchProjects } from './services/api';
 import IssueTable from './components/IssueTable';
-import IssueDrawer from './components/IssueDrawer';
-import CreateIssueModal from './components/CreateIssueModal';
 import ToastContainer from './components/ToastContainer';
-import StandaloneIssuePage from './components/StandaloneIssuePage';
+
+const IssueDrawer = lazy(() => import('./components/IssueDrawer'));
+const CreateIssueModal = lazy(() => import('./components/CreateIssueModal'));
+const StandaloneIssuePage = lazy(() => import('./components/StandaloneIssuePage'));
 import { useToasts } from './hooks/useToasts';
 import { useIssueDrawer } from './hooks/useIssueDrawer';
 import './index.css';
@@ -331,7 +332,11 @@ function App() {
   });
 
   if (isStandaloneView) {
-    return <StandaloneIssuePage />;
+    return (
+      <Suspense fallback={<div className="loading-container"><Loader2 className="spinner" size={32} /></div>}>
+        <StandaloneIssuePage />
+      </Suspense>
+    );
   }
 
   return (
@@ -500,80 +505,84 @@ function App() {
       />
 
       {selectedIssueKey && (
-        <IssueDrawer
-          issueKey={selectedIssueKey}
-          isExpanded={isDrawerExpanded}
-          onClose={closeDrawer}
-          onExpand={setIsDrawerExpanded}
-          addToast={addToast}
-          issueDetail={issueDetail}
-          comments={comments}
-          transitions={transitions}
-          assignableUsers={assignableUsers}
-          drawerLoading={drawerLoading}
-          drawerError={drawerError}
-          newCommentText={newCommentText}
-          setNewCommentText={setNewCommentText}
-          isPostingComment={isPostingComment}
-          targetTransitionId={targetTransitionId}
-          setTargetTransitionId={setTargetTransitionId}
-          isTransitioning={isTransitioning}
-          assigneeSearch={assigneeSearch}
-          setAssigneeSearch={setAssigneeSearch}
-          targetAccountId={targetAccountId}
-          setTargetAccountId={setTargetAccountId}
-          isAssigning={isAssigning}
-          projectVersions={projectVersions}
-          isUpdatingVersions={isUpdatingVersions}
-          newLabelText={newLabelText}
-          setNewLabelText={setNewLabelText}
-          labelSuggestions={labelSuggestions}
-          showLabelSuggestions={showLabelSuggestions}
-          setShowLabelSuggestions={setShowLabelSuggestions}
-          isUpdatingLabels={isUpdatingLabels}
-          isUploading={isUploading}
-          uploadMessage={uploadMessage}
-          handlePostComment={handlePostComment}
-          handleAssignUser={handleAssignUser}
-          handleFileUpload={handleFileUpload}
-          handleUpdateVersion={handleUpdateVersion}
-          handleAddLabel={handleAddLabel}
-          handleRemoveLabel={handleRemoveLabel}
-          handleUpdateStatus={handleUpdateStatus}
-          onSubtaskClick={handleSubtaskClick}
-          currentUser={currentUser}
-          editingCommentId={editingCommentId}
-          editingCommentText={editingCommentText}
-          setEditingCommentText={setEditingCommentText}
-          isEditingComment={isEditingComment}
-          startEditComment={startEditComment}
-          cancelEditComment={cancelEditComment}
-          saveEditComment={saveEditComment}
-          isEditingSummary={isEditingSummary}
-          editingSummaryText={editingSummaryText}
-          setEditingSummaryText={setEditingSummaryText}
-          isUpdatingSummary={isUpdatingSummary}
-          startEditSummary={startEditSummary}
-          cancelEditSummary={cancelEditSummary}
-          saveEditSummary={saveEditSummary}
-          isEditingDescription={isEditingDescription}
-          editingDescriptionText={editingDescriptionText}
-          setEditingDescriptionText={setEditingDescriptionText}
-          isUpdatingDescription={isUpdatingDescription}
-          startEditDescription={startEditDescription}
-          cancelEditDescription={cancelEditDescription}
-          saveEditDescription={saveEditDescription}
-        />
+        <Suspense fallback={<div className="drawer-overlay"><div className="drawer"><div className="drawer-body"><div className="drawer-skeleton"><div className="skeleton skeleton-title" style={{ width: '60%' }} /><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line" style={{ width: '80%' }} /></div></div></div></div>}>
+          <IssueDrawer
+            issueKey={selectedIssueKey}
+            isExpanded={isDrawerExpanded}
+            onClose={closeDrawer}
+            onExpand={setIsDrawerExpanded}
+            addToast={addToast}
+            issueDetail={issueDetail}
+            comments={comments}
+            transitions={transitions}
+            assignableUsers={assignableUsers}
+            drawerLoading={drawerLoading}
+            drawerError={drawerError}
+            newCommentText={newCommentText}
+            setNewCommentText={setNewCommentText}
+            isPostingComment={isPostingComment}
+            targetTransitionId={targetTransitionId}
+            setTargetTransitionId={setTargetTransitionId}
+            isTransitioning={isTransitioning}
+            assigneeSearch={assigneeSearch}
+            setAssigneeSearch={setAssigneeSearch}
+            targetAccountId={targetAccountId}
+            setTargetAccountId={setTargetAccountId}
+            isAssigning={isAssigning}
+            projectVersions={projectVersions}
+            isUpdatingVersions={isUpdatingVersions}
+            newLabelText={newLabelText}
+            setNewLabelText={setNewLabelText}
+            labelSuggestions={labelSuggestions}
+            showLabelSuggestions={showLabelSuggestions}
+            setShowLabelSuggestions={setShowLabelSuggestions}
+            isUpdatingLabels={isUpdatingLabels}
+            isUploading={isUploading}
+            uploadMessage={uploadMessage}
+            handlePostComment={handlePostComment}
+            handleAssignUser={handleAssignUser}
+            handleFileUpload={handleFileUpload}
+            handleUpdateVersion={handleUpdateVersion}
+            handleAddLabel={handleAddLabel}
+            handleRemoveLabel={handleRemoveLabel}
+            handleUpdateStatus={handleUpdateStatus}
+            onSubtaskClick={handleSubtaskClick}
+            currentUser={currentUser}
+            editingCommentId={editingCommentId}
+            editingCommentText={editingCommentText}
+            setEditingCommentText={setEditingCommentText}
+            isEditingComment={isEditingComment}
+            startEditComment={startEditComment}
+            cancelEditComment={cancelEditComment}
+            saveEditComment={saveEditComment}
+            isEditingSummary={isEditingSummary}
+            editingSummaryText={editingSummaryText}
+            setEditingSummaryText={setEditingSummaryText}
+            isUpdatingSummary={isUpdatingSummary}
+            startEditSummary={startEditSummary}
+            cancelEditSummary={cancelEditSummary}
+            saveEditSummary={saveEditSummary}
+            isEditingDescription={isEditingDescription}
+            editingDescriptionText={editingDescriptionText}
+            setEditingDescriptionText={setEditingDescriptionText}
+            isUpdatingDescription={isUpdatingDescription}
+            startEditDescription={startEditDescription}
+            cancelEditDescription={cancelEditDescription}
+            saveEditDescription={saveEditDescription}
+          />
+        </Suspense>
       )}
 
-      <CreateIssueModal
-        isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
-        onCreated={handleCreateSuccess}
-        projects={projects}
-        projectsLoading={projectsLoading}
-        addToast={addToast}
-      />
+      <Suspense fallback={null}>
+        <CreateIssueModal
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onCreated={handleCreateSuccess}
+          projects={projects}
+          projectsLoading={projectsLoading}
+          addToast={addToast}
+        />
+      </Suspense>
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
 

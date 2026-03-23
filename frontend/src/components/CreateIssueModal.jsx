@@ -17,7 +17,7 @@ export default React.memo(function CreateIssueModal({ isOpen, onClose, onCreated
 
   useEffect(() => {
     if (createData.projectKey) {
-      fetchIssueTypes(createData.projectKey).then(setIssueTypes).catch(console.error);
+      fetchIssueTypes(createData.projectKey).then(setIssueTypes).catch(err => console.error('Error fetching issue types:', err));
     } else {
       setIssueTypes([]);
     }

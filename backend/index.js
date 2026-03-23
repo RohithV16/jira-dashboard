@@ -47,29 +47,29 @@ app.get('/api/health', (req, res) => {
 
 // Serve frontend static files
 const frontendDist = path.resolve(__dirname, '..', 'frontend', 'dist');
-console.log('--- Static Assets Setup ---');
-console.log('Searching for frontend at:', frontendDist);
-
-if (require('fs').existsSync(frontendDist)) {
-    console.log('✅ Frontend dist found. Serving static files.');
+console.debug('--- Static Assets Setup ---');
+  console.debug('Searching for frontend at:', frontendDist);
+  if (require('fs').existsSync(frontendDist)) {
+    console.debug('✅ Frontend dist found. Serving static files.');
+    
     app.use(express.static(frontendDist));
     
-    app.use((req, res, next) => {
-        if (!req.path.startsWith('/api') && req.method === 'GET') {
-            const indexPath = path.resolve(frontendDist, 'index.html');
-            if (require('fs').existsSync(indexPath)) {
-                return res.sendFile(indexPath);
-            } else {
-                console.error('❌ Error: index.html not found even though dist exists!');
-                return res.status(404).send('Dashboard files missing (index.html)');
-            }
-        }
-        next();
-    });
-} else {
-    console.warn('⚠️ Warning: frontend/dist directory NOT found at ' + frontendDist);
-}
+app.use((req, res, next) => {
+       if (!req.path.startsWith('/api') && req.method === 'GET') {
+         const indexPath = path.resolve(frontendDist, 'index.html');
+         if (require('fs').existsSync(indexPath)) {
+           return res.sendFile(indexPath);
+         } else {
+           console.error('❌ Error: index.html not found even though dist exists!');
+           return res.status(404).send('Dashboard files missing (index.html)');
+         }
+       }
+       next();
+     });
+   } else {
+     console.warn('⚠️ Warning: frontend/dist directory NOT found at ' + frontendDist);
+   }
 
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-});
+   app.listen(PORT, () => {
+     console.debug(`Server is running on port ${PORT}`);
+   });
