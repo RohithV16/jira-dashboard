@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
-import { Plus, Search, X, AlertCircle, Loader2, Activity, CheckCircle2, XCircle, Archive, Sun, Moon, Keyboard } from 'lucide-react';
+import { Plus, Search, X, AlertCircle, Loader2, Activity, CheckCircle2, XCircle, Archive, Sun, Moon, Keyboard, Terminal } from 'lucide-react';
 import { getIssues, fetchProjects } from './services/api';
 import IssueTable from './components/IssueTable';
 import ToastContainer from './components/ToastContainer';
+import TerminalComponent from './components/Terminal';
 
 const IssueDrawer = lazy(() => import('./components/IssueDrawer'));
 const CreateIssueModal = lazy(() => import('./components/CreateIssueModal'));
@@ -43,6 +44,7 @@ function App() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [showTerminal, setShowTerminal] = useState(false);
   const isInitialLoad = useRef(true);
 
   const { toasts, addToast, removeToast } = useToasts();
@@ -202,44 +204,51 @@ function App() {
     return () => clearTimeout(timer);
   }, [searchQuery, projectKey]);
 
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
-        e.preventDefault();
-        document.querySelector('.text-input')?.focus();
-      }
-      if (e.key === 'Escape') {
-        if (showShortcuts) {
-          setShowShortcuts(false);
-        } else if (showSuggestions) {
-          setShowSuggestions(false);
-          setSelectedSuggestionIndex(-1);
-        } else if (selectedIssueKey) {
-          setSelectedIssueKey(null);
-        } else if (showCreateModal) {
-          setShowCreateModal(false);
-        }
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        const searchInput = document.querySelector('.text-input');
-        if (searchInput) {
-          searchInput.focus();
-          searchInput.select();
-        }
-      }
-      if (e.key === 'n' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey) {
-        e.preventDefault();
-        setShowCreateModal(true);
-      }
-      if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
-        e.preventDefault();
-        setShowShortcuts(prev => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIssueKey, showCreateModal, showSuggestions, showShortcuts]);
+   useEffect(() => {
+     const handleKeyDown = (e) => {
+       if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+         e.preventDefault();
+         document.querySelector('.text-input')?.focus();
+       }
+       if (e.key === 'Escape') {
+         if (showShortcuts) {
+           setShowShortcuts(false);
+         } else if (showSuggestions) {
+           setShowSuggestions(false);
+           setSelectedSuggestionIndex(-1);
+         } else if (selectedIssueKey) {
+           setSelectedIssueKey(null);
+         } else if (showCreateModal) {
+           setShowCreateModal(false);
+         } else if (showTerminal) {
+           setShowTerminal(false);
+         }
+       }
+       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+         e.preventDefault();
+         const searchInput = document.querySelector('.text-input');
+         if (searchInput) {
+           searchInput.focus();
+           searchInput.select();
+         }
+       }
+       if (e.key === 'n' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey) {
+         e.preventDefault();
+         setShowCreateModal(true);
+       }
+       if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+         e.preventDefault();
+         setShowShortcuts(prev => !prev);
+       }
+       // Toggle terminal with Ctrl+` (backtick)
+       if ((e.metaKey || e.ctrlKey) && e.key === '`') {
+         e.preventDefault();
+         setShowTerminal(prev => !prev);
+       }
+     };
+     window.addEventListener('keydown', handleKeyDown);
+     return () => window.removeEventListener('keydown', handleKeyDown);
+   }, [selectedIssueKey, showCreateModal, showSuggestions, showShortcuts, showTerminal]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -586,50 +595,60 @@ function App() {
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
 
-      {showShortcuts && (
-        <div className="shortcuts-overlay" onClick={() => setShowShortcuts(false)}>
-          <div className="shortcuts-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="shortcuts-header">
-              <h3>Keyboard Shortcuts</h3>
-              <button
-                className="shortcuts-close"
-                onClick={() => setShowShortcuts(false)}
-                aria-label="Close shortcuts"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="shortcuts-list">
-              <div className="shortcut-item">
-                <kbd>Ctrl</kbd> + <kbd>K</kbd>
-                <span>Jump to issue</span>
-              </div>
-              <div className="shortcut-item">
-                <kbd>/</kbd>
-                <span>Focus search</span>
-              </div>
-              <div className="shortcut-item">
-                <kbd>N</kbd>
-                <span>New issue</span>
-              </div>
-              <div className="shortcut-item">
-                <kbd>Esc</kbd>
-                <span>Close drawer</span>
-              </div>
-              <div className="shortcut-item">
-                <kbd>Ctrl</kbd> + <kbd>↵</kbd>
-                <span>Submit comment</span>
-              </div>
-              <div className="shortcut-item">
-                <kbd>?</kbd>
-                <span>Show shortcuts</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+       {showShortcuts && (
+         <div className="shortcuts-overlay" onClick={() => setShowShortcuts(false)}>
+           <div className="shortcuts-panel" onClick={(e) => e.stopPropagation()}>
+             <div className="shortcuts-header">
+               <h3>Keyboard Shortcuts</h3>
+               <button
+                 className="shortcuts-close"
+                 onClick={() => setShowShortcuts(false)}
+                 aria-label="Close shortcuts"
+               >
+                 <X size={18} />
+               </button>
+             </div>
+             <div className="shortcuts-list">
+               <div className="shortcut-item">
+                 <kbd>Ctrl</kbd> + <kbd>K</kbd>
+                 <span>Jump to issue</span>
+               </div>
+               <div className="shortcut-item">
+                 <kbd>/</kbd>
+                 <span>Focus search</span>
+               </div>
+               <div className="shortcut-item">
+                 <kbd>N</kbd>
+                 <span>New issue</span>
+               </div>
+               <div className="shortcut-item">
+                 <kbd>Esc</kbd>
+                 <span>Close drawer</span>
+               </div>
+               <div className="shortcut-item">
+                 <kbd>Ctrl</kbd> + <kbd>↵</kbd>
+                 <span>Submit comment</span>
+               </div>
+               <div className="shortcut-item">
+                 <kbd>Ctrl</kbd> + <kbd>`</kbd>
+                 <span>Toggle terminal</span>
+               </div>
+               <div className="shortcut-item">
+                 <kbd>?</kbd>
+                 <span>Show shortcuts</span>
+               </div>
+             </div>
+           </div>
+         </div>
+       )}
+       
+       {/* Terminal Component */}
+       <TerminalComponent 
+         isOpen={showTerminal} 
+         onToggle={setShowTerminal} 
+       />
+     </div>
+   );
+ }
 
 export default App;
