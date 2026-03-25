@@ -5,6 +5,8 @@ const rateLimit = require('express-rate-limit');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
+const http = require('http');
+const { Server } = require('socket.io');
 
 dotenv.config();
 
@@ -18,6 +20,12 @@ if (fs.existsSync(CONFIG_PATH)) {
 }
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+  }
+});
 const PORT = process.env.PORT || 5000;
 
 const generalLimiter = rateLimit({
@@ -36,9 +44,13 @@ app.use('/api', generalLimiter);
 // Load routes
 const issuesRoute = require('./routes/issues');
 const projectsRoute = require('./routes/projects');
+const terminalSocket = require('./routes/terminalSocket');
 
 app.use('/api/issues', issuesRoute);
 app.use('/api/projects', projectsRoute);
+
+// Setup terminal socket
+terminalSocket(io);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -70,6 +82,6 @@ app.use((req, res, next) => {
      console.warn('⚠️ Warning: frontend/dist directory NOT found at ' + frontendDist);
    }
 
-   app.listen(PORT, () => {
+   server.listen(PORT, () => {
      console.debug(`Server is running on port ${PORT}`);
    });
